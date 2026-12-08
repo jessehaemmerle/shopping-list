@@ -1,0 +1,1482 @@
+openapi: 3.1.0
+info:
+  title: Einkauf API
+  version: 1.0.0
+  summary: Shared household shopping list with barcode scanning.
+  description: |
+    Single source of truth for the Einkauf API (SPEC §6). The iOS and Android
+    clients are generated from this file (`scripts/gen-clients.sh`); the backend
+    tests validate every response against it.
+
+    Authentication: `Authorization: Bearer <token>` on every route except
+    sign-up, sign-in and health. The token is returned by sign-up and sign-in.
+
+    Every error response has the shape `{ "error": { "code", "message" } }`.
+  license:
+    name: AGPL-3.0-or-later
+    identifier: AGPL-3.0-or-later
+servers:
+  - url: http://localhost:3000
+    description: Local development
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: Registration and sign-in (Better Auth, bearer tokens)
+  - name: me
+    description: Current user, devices, account deletion
+  - name: households
+    description: Household, members and invites
+  - name: lists
+    description: Shopping lists of the household
+  - name: items
+    description: Items on a list, delta sync
+  - name: scans
+    description: Barcode scan events, undo and history
+  - name: products
+    description: Product resolution and household overrides
+  - name: events
+    description: Server-Sent Events for live updates
+  - name: push
+    description: APNs and FCM device tokens
+  - name: system
+    description: Operations
+
+paths:
+  /v1/health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Liveness and database check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/Error'
+
+  /v1/auth/sign-up:
+    post:
+      tags: [auth]
+      operationId: signUp
+      summary: Register with e-mail and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+      responses:
+        '201':
+          description: Account created and signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /v1/auth/sign-in:
+    post:
+      tags: [auth]
+      operationId: signIn
+      summary: Sign in with e-mail and password
+      description: Rate limited to 10 requests per minute per IP address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /v1/auth/sign-out:
+    post:
+      tags: [auth]
+      operationId: signOut
+      summary: Revoke the current session and delete its push tokens
+      responses:
+        '204':
+          description: Signed out
+        '401':
+          $ref: '#/components/responses/Error'
+
+  /v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Current user and household
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [me]
+      operationId: deleteAccount
+      summary: Delete the account and all personal data immediately (SPEC §8)
+      description: |
+        Deletes the user, all sessions, push tokens and scan events. The user
+        leaves the household; the household is deleted when it has no members
+        left. Items the user added stay on the shared list without an author.
+      responses:
+        '204':
+          description: Account deleted
+        '401':
+          $ref: '#/components/responses/Error'
+
+  /v1/me/sessions:
+    get:
+      tags: [me]
+      operationId: listSessions
+      summary: Signed-in devices
+      responses:
+        '200':
+          description: Active sessions of the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+        '401':
+          $ref: '#/components/responses/Error'
+
+  /v1/me/sessions/{id}:
+    delete:
+      tags: [me]
+      operationId: deleteSession
+      summary: Sign out a device
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Session revoked
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/households:
+    post:
+      tags: [households]
+      operationId: createHousehold
+      summary: Create a household (the user becomes owner)
+      description: Creates the household and its default list "Einkaufsliste".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHouseholdRequest'
+      responses:
+        '201':
+          description: Household created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+
+  /v1/households/current:
+    get:
+      tags: [households]
+      operationId: getHousehold
+      summary: The user's household with its members
+      responses:
+        '200':
+          description: Household
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/households/invites:
+    post:
+      tags: [households]
+      operationId: createInvite
+      summary: Create an invite code (valid 7 days, reusable until it expires)
+      responses:
+        '201':
+          description: Invite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/households/join:
+    post:
+      tags: [households]
+      operationId: joinHousehold
+      summary: Join a household with an invite code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinHouseholdRequest'
+      responses:
+        '200':
+          description: Joined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /v1/households/leave:
+    post:
+      tags: [households]
+      operationId: leaveHousehold
+      summary: Leave the household (deleted when the last member leaves)
+      responses:
+        '204':
+          description: Left the household
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/lists:
+    get:
+      tags: [lists]
+      operationId: getLists
+      summary: Lists of the household
+      responses:
+        '200':
+          description: Lists ordered by position
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCollection'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [lists]
+      operationId: createList
+      summary: Create a list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateListRequest'
+      responses:
+        '201':
+          description: List created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/lists/{id}:
+    patch:
+      tags: [lists]
+      operationId: updateList
+      summary: Rename, reorder or make default
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateListRequest'
+      responses:
+        '200':
+          description: Updated list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShoppingList'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [lists]
+      operationId: deleteList
+      summary: Delete a list with its items (not the default list)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+
+  /v1/lists/{id}/items:
+    get:
+      tags: [items]
+      operationId: getListItems
+      summary: Items of a list, full or as delta since a cursor (SPEC §5.4)
+      description: |
+        Without `since` all items are returned and `deleted` is empty. With
+        `since` (the `cursor` of an earlier response) only items changed after
+        that cursor and the IDs of deleted items are returned. An item can be
+        returned again in a later delta; clients upsert by `id`. When the
+        cursor is too old, the full list is returned with `reset: true` and the
+        client replaces its cache.
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+      responses:
+        '200':
+          description: Items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemsPage'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [items]
+      operationId: createItem
+      summary: Add an item by hand
+      description: An open item with the same name (case-insensitive) and no EAN is incremented instead.
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateItemRequest'
+      responses:
+        '201':
+          description: Item created or incremented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/lists/{id}/clear-checked:
+    post:
+      tags: [items]
+      operationId: clearCheckedItems
+      summary: Delete all checked items of a list
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: IDs of the deleted items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedIds'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/items/suggestions:
+    get:
+      tags: [items]
+      operationId: getItemSuggestions
+      summary: Autocomplete for adding items by hand
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Up to 10 suggestions from the household's items and product names
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestionList'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/items/{id}:
+    patch:
+      tags: [items]
+      operationId: updateItem
+      summary: Check, uncheck, rename or change quantity (optimistic locking)
+      description: |
+        `version` must match the stored version, otherwise `409` is returned
+        with the current item. Offline clients resolve conflicts per SPEC §5.4:
+        a local `checked` always wins, quantities are taken from the server.
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemRequest'
+      responses:
+        '200':
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: Version conflict, body contains the current item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictError'
+    delete:
+      tags: [items]
+      operationId: deleteItem
+      summary: Delete an item
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/scans:
+    post:
+      tags: [scans]
+      operationId: submitScans
+      summary: Submit scan events (idempotent by client_event_id, SPEC §5.2)
+      description: |
+        Up to 100 events per request, processed in order. Retrying an event
+        with a known `client_event_id` returns the stored result unchanged.
+        `duplicate` is returned when the `client_event_id` was already used by
+        another user. Rate limited to 60 events per minute per user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanBatchRequest'
+      responses:
+        '200':
+          description: One result per event, in request order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanBatchResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    get:
+      tags: [scans]
+      operationId: getScanHistory
+      summary: The household's last scans (history)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 50
+      responses:
+        '200':
+          description: Newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanHistory'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/scans/{id}/undo:
+    post:
+      tags: [scans]
+      operationId: undoScan
+      summary: Undo a scan (only the scanner, within 10 minutes, once, SPEC §5.3)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The `client_event_id` of the scan.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Scan undone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UndoResult'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+
+  /v1/products/unknown:
+    get:
+      tags: [products]
+      operationId: getUnknownProducts
+      summary: Scanned EANs of the household without a name
+      responses:
+        '200':
+          description: Unknown products, newest scan first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnknownProductList'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/products/{ean}:
+    get:
+      tags: [products]
+      operationId: getProduct
+      summary: Resolve a product for the household (override, cache, Open Food Facts)
+      parameters:
+        - $ref: '#/components/parameters/EanPath'
+      responses:
+        '200':
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/products/{ean}/override:
+    put:
+      tags: [products]
+      operationId: putProductOverride
+      summary: Own name and category for the household
+      description: Also renames open items with this EAN on the household's lists.
+      parameters:
+        - $ref: '#/components/parameters/EanPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductOverrideRequest'
+      responses:
+        '200':
+          description: Product with the override applied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/events:
+    get:
+      tags: [events]
+      operationId: streamEvents
+      summary: Server-Sent Events of the household
+      description: |
+        `text/event-stream`. Event names and `data` payloads (JSON):
+
+        - `item.upserted`: `SseItemUpserted`
+        - `item.deleted`: `SseItemDeleted`
+        - `list.changed`: `SseListChanged`
+        - `ready`: sent once after connecting, `data` is `{}`
+
+        A comment line (`: ping`) is sent every 20 seconds. After a reconnect
+        clients run a delta sync with their last cursor. While a device holds
+        an open stream it receives no push notifications.
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+
+  /v1/push-tokens:
+    put:
+      tags: [push]
+      operationId: registerPushToken
+      summary: Register or refresh the push token of this device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushTokenRequest'
+      responses:
+        '204':
+          description: Registered
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [push]
+      operationId: deletePushToken
+      summary: Remove a push token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeletePushTokenRequest'
+      responses:
+        '204':
+          description: Removed (also when it did not exist)
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EanPath:
+      name: ean
+      in: path
+      required: true
+      description: EAN-13 or EAN-8 (UPC-A and UPC-E are normalized to EAN-13).
+      schema:
+        type: string
+        pattern: '^[0-9]{6,14}$'
+
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          description: Seconds until the next request is allowed
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Stable machine-readable code, e.g. `validation_failed`, `not_found`.
+        message:
+          type: string
+
+    ConflictError:
+      type: object
+      additionalProperties: false
+      required: [error, item]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+        item:
+          $ref: '#/components/schemas/Item'
+
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+
+    Platform:
+      type: string
+      enum: [ios, android, web]
+
+    Category:
+      type: string
+      description: Fixed categories; the enum order is the order in the shop (SPEC §4).
+      enum:
+        - obst_gemuese
+        - brot_backwaren
+        - milchprodukte
+        - fleisch_fisch
+        - tiefkuehl
+        - vorrat
+        - getraenke
+        - suesses_snacks
+        - drogerie
+        - sonstiges
+
+    Role:
+      type: string
+      enum: [owner, member]
+
+    SignUpRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, name, platform]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        platform:
+          $ref: '#/components/schemas/Platform'
+        device_name:
+          type: string
+          maxLength: 100
+
+    SignInRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, platform]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        platform:
+          $ref: '#/components/schemas/Platform'
+        device_name:
+          type: string
+          maxLength: 100
+
+    AuthResponse:
+      type: object
+      additionalProperties: false
+      required: [token, user, household]
+      properties:
+        token:
+          type: string
+          description: Bearer token. Store it in the Keychain / Keystore only.
+        user:
+          $ref: '#/components/schemas/User'
+        household:
+          description: The user's household, or null when the user has none yet.
+          oneOf:
+            - $ref: '#/components/schemas/Household'
+            - type: 'null'
+
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+
+    Me:
+      type: object
+      additionalProperties: false
+      required: [user, household]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        household:
+          oneOf:
+            - $ref: '#/components/schemas/Household'
+            - type: 'null'
+
+    SessionInfo:
+      type: object
+      additionalProperties: false
+      required: [id, platform, device_name, created_at, last_used_at, expires_at, current]
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform:
+          $ref: '#/components/schemas/Platform'
+        device_name:
+          type: [string, 'null']
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: [string, 'null']
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+
+    SessionList:
+      type: object
+      additionalProperties: false
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionInfo'
+
+    CreateHouseholdRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    JoinHouseholdRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: 8 characters; case and spaces are ignored.
+          minLength: 8
+          maxLength: 20
+
+    Member:
+      type: object
+      additionalProperties: false
+      required: [user_id, name, role, joined_at]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        joined_at:
+          type: string
+          format: date-time
+
+    Household:
+      type: object
+      additionalProperties: false
+      required: [id, name, role, members]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+
+    Invite:
+      type: object
+      additionalProperties: false
+      required: [code, url, expires_at]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-HJ-NP-Z2-9]{8}$'
+        url:
+          type: string
+          format: uri
+          description: Link that opens the app (or the web fallback) with the code; also the content of the QR code.
+        expires_at:
+          type: string
+          format: date-time
+
+    ShoppingList:
+      type: object
+      additionalProperties: false
+      required: [id, name, is_default, position, open_count]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        is_default:
+          type: boolean
+        position:
+          type: integer
+        open_count:
+          type: integer
+          minimum: 0
+
+    ListCollection:
+      type: object
+      additionalProperties: false
+      required: [lists]
+      properties:
+        lists:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShoppingList'
+
+    CreateListRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    UpdateListRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        position:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        is_default:
+          type: boolean
+          description: Only `true` is accepted; the previous default list loses the flag.
+          enum: [true]
+
+    ItemStatus:
+      type: string
+      enum: [open, checked]
+
+    Item:
+      type: object
+      additionalProperties: false
+      required: [id, list_id, ean, name, quantity, category, status, checked_at, added_by_user_id, version, needs_name, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        list_id:
+          type: string
+          format: uuid
+        ean:
+          type: [string, 'null']
+        name:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        category:
+          $ref: '#/components/schemas/Category'
+        status:
+          $ref: '#/components/schemas/ItemStatus'
+        checked_at:
+          type: [string, 'null']
+          format: date-time
+        added_by_user_id:
+          type: [string, 'null']
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        needs_name:
+          type: boolean
+          description: True for unknown products and in-store items that still need a name.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ItemsPage:
+      type: object
+      additionalProperties: false
+      required: [items, deleted, cursor, reset]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        deleted:
+          type: array
+          items:
+            type: string
+            format: uuid
+        cursor:
+          type: string
+          description: Opaque; pass as `since` on the next request.
+        reset:
+          type: boolean
+          description: True when this is a full list and the client must replace its cache.
+
+    CreateItemRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+          default: 1
+        category:
+          $ref: '#/components/schemas/Category'
+
+    UpdateItemRequest:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        status:
+          $ref: '#/components/schemas/ItemStatus'
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category:
+          $ref: '#/components/schemas/Category'
+
+    DeletedIds:
+      type: object
+      additionalProperties: false
+      required: [deleted]
+      properties:
+        deleted:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    Suggestion:
+      type: object
+      additionalProperties: false
+      required: [name, category, ean]
+      properties:
+        name:
+          type: string
+        category:
+          $ref: '#/components/schemas/Category'
+        ean:
+          type: [string, 'null']
+
+    SuggestionList:
+      type: object
+      additionalProperties: false
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suggestion'
+
+    ScanMode:
+      type: string
+      enum: [add, remove]
+
+    ScanEvent:
+      type: object
+      additionalProperties: false
+      required: [client_event_id, ean, mode, quantity, scanned_at]
+      properties:
+        client_event_id:
+          type: string
+          format: uuid
+        ean:
+          type: string
+          minLength: 1
+          maxLength: 32
+        mode:
+          $ref: '#/components/schemas/ScanMode'
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+        scanned_at:
+          type: string
+          format: date-time
+        list_id:
+          type: string
+          format: uuid
+
+    ScanBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [events]
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ScanEvent'
+
+    ScanStatus:
+      type: string
+      enum: [added, incremented, removed, decremented, not_on_list, invalid, duplicate]
+
+    ScanResult:
+      type: object
+      additionalProperties: false
+      required: [client_event_id, status, item, product]
+      properties:
+        client_event_id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ScanStatus'
+        item:
+          description: The item after the change. For `removed` the item as it was before it was deleted.
+          oneOf:
+            - $ref: '#/components/schemas/Item'
+            - type: 'null'
+        product:
+          oneOf:
+            - $ref: '#/components/schemas/Product'
+            - type: 'null'
+
+    ScanBatchResponse:
+      type: object
+      additionalProperties: false
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScanResult'
+
+    ScanHistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [id, client_event_id, user_id, user_name, ean, mode, quantity, scanned_at, status, name, undone_at, undoable_until]
+      properties:
+        id:
+          type: string
+          format: uuid
+        client_event_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        user_name:
+          type: string
+        ean:
+          type: string
+        mode:
+          $ref: '#/components/schemas/ScanMode'
+        quantity:
+          type: integer
+        scanned_at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/ScanStatus'
+        name:
+          type: [string, 'null']
+          description: Product or item name at the time of the scan.
+        undone_at:
+          type: [string, 'null']
+          format: date-time
+        undoable_until:
+          type: [string, 'null']
+          format: date-time
+          description: Set when the current user may still undo this scan.
+
+    ScanHistory:
+      type: object
+      additionalProperties: false
+      required: [scans]
+      properties:
+        scans:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScanHistoryEntry'
+
+    UndoResult:
+      type: object
+      additionalProperties: false
+      required: [client_event_id, item, deleted_item_id]
+      properties:
+        client_event_id:
+          type: string
+          format: uuid
+        item:
+          description: The item after the undo, or null when it was deleted.
+          oneOf:
+            - $ref: '#/components/schemas/Item'
+            - type: 'null'
+        deleted_item_id:
+          type: [string, 'null']
+          format: uuid
+
+    ProductSource:
+      type: string
+      enum: [off, none, override]
+
+    Product:
+      type: object
+      additionalProperties: false
+      required: [ean, name, brand, quantity_label, image_url, category, source, is_instore, needs_name]
+      properties:
+        ean:
+          type: string
+        name:
+          type: string
+        brand:
+          type: [string, 'null']
+        quantity_label:
+          type: [string, 'null']
+        image_url:
+          type: [string, 'null']
+          format: uri
+        category:
+          $ref: '#/components/schemas/Category'
+        source:
+          $ref: '#/components/schemas/ProductSource'
+        is_instore:
+          type: boolean
+          description: In-store / weighed item (prefix 20–29), never looked up at Open Food Facts.
+        needs_name:
+          type: boolean
+
+    ProductOverrideRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category:
+          $ref: '#/components/schemas/Category'
+
+    UnknownProduct:
+      type: object
+      additionalProperties: false
+      required: [ean, is_instore, last_scanned_at]
+      properties:
+        ean:
+          type: string
+        is_instore:
+          type: boolean
+        last_scanned_at:
+          type: string
+          format: date-time
+
+    UnknownProductList:
+      type: object
+      additionalProperties: false
+      required: [products]
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnknownProduct'
+
+    PushTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [platform, token]
+      properties:
+        platform:
+          type: string
+          enum: [apns, fcm]
+        token:
+          type: string
+          minLength: 8
+          maxLength: 4096
+
+    DeletePushTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 8
+          maxLength: 4096
+
+    SseItemUpserted:
+      type: object
+      additionalProperties: false
+      required: [item]
+      properties:
+        item:
+          $ref: '#/components/schemas/Item'
+
+    SseItemDeleted:
+      type: object
+      additionalProperties: false
+      required: [id, list_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        list_id:
+          type: string
+          format: uuid
+
+    SseListChanged:
+      type: object
+      additionalProperties: false
+      required: [list_id, deleted]
+      properties:
+        list_id:
+          type: string
+          format: uuid
+        deleted:
+          type: boolean

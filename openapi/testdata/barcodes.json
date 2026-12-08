@@ -1,0 +1,285 @@
+{
+  "description": "Shared barcode normalization test vectors (SPEC §5.1). Read by the backend, iOS and Android test suites. expected=null means the code is discarded (no banner, no event). symbology=null means the scanner did not report one (manual entry, API input): the type is inferred from the length (13=EAN-13, 12=UPC-A, 8=EAN-8).",
+  "vectors": [
+    {
+      "input": "4012345678901",
+      "symbology": "ean13",
+      "expected": "4012345678901",
+      "instore": false,
+      "note": ""
+    },
+    {
+      "input": "5000159407236",
+      "symbology": "ean13",
+      "expected": "5000159407236",
+      "instore": false,
+      "note": ""
+    },
+    {
+      "input": "4006381333931",
+      "symbology": "ean13",
+      "expected": "4006381333931",
+      "instore": false,
+      "note": ""
+    },
+    {
+      "input": "4000417025005",
+      "symbology": "ean13",
+      "expected": "4000417025005",
+      "instore": false,
+      "note": ""
+    },
+    {
+      "input": "4012345678901",
+      "symbology": null,
+      "expected": "4012345678901",
+      "instore": false,
+      "note": "symbology unknown, inferred from length"
+    },
+    {
+      "input": "4006381333931",
+      "symbology": null,
+      "expected": "4006381333931",
+      "instore": false,
+      "note": "symbology unknown, inferred from length"
+    },
+    {
+      "input": " 4012345678901 ",
+      "symbology": "ean13",
+      "expected": "4012345678901",
+      "instore": false,
+      "note": "surrounding whitespace is removed"
+    },
+    {
+      "input": "4012 3456 78901",
+      "symbology": null,
+      "expected": "4012345678901",
+      "instore": false,
+      "note": "inner whitespace from manual entry is removed"
+    },
+    {
+      "input": "96385074",
+      "symbology": "ean8",
+      "expected": "96385074",
+      "instore": false,
+      "note": ""
+    },
+    {
+      "input": "73513537",
+      "symbology": "ean8",
+      "expected": "73513537",
+      "instore": false,
+      "note": ""
+    },
+    {
+      "input": "96385074",
+      "symbology": null,
+      "expected": "96385074",
+      "instore": false,
+      "note": "8 digits without symbology are EAN-8"
+    },
+    {
+      "input": "036000291452",
+      "symbology": "upca",
+      "expected": "0036000291452",
+      "instore": false,
+      "note": ""
+    },
+    {
+      "input": "042100005264",
+      "symbology": "upca",
+      "expected": "0042100005264",
+      "instore": false,
+      "note": ""
+    },
+    {
+      "input": "036000291452",
+      "symbology": null,
+      "expected": "0036000291452",
+      "instore": false,
+      "note": "12 digits without symbology are UPC-A"
+    },
+    {
+      "input": "04252614",
+      "symbology": "upce",
+      "expected": "0042100005264",
+      "instore": false,
+      "note": "UPC-E last digit 1"
+    },
+    {
+      "input": "01234505",
+      "symbology": "upce",
+      "expected": "0012000003455",
+      "instore": false,
+      "note": "UPC-E last digit 0"
+    },
+    {
+      "input": "01234514",
+      "symbology": "upce",
+      "expected": "0012100003454",
+      "instore": false,
+      "note": "UPC-E last digit 1"
+    },
+    {
+      "input": "01234523",
+      "symbology": "upce",
+      "expected": "0012200003453",
+      "instore": false,
+      "note": "UPC-E last digit 2"
+    },
+    {
+      "input": "01234531",
+      "symbology": "upce",
+      "expected": "0012300000451",
+      "instore": false,
+      "note": "UPC-E last digit 3"
+    },
+    {
+      "input": "01234543",
+      "symbology": "upce",
+      "expected": "0012340000053",
+      "instore": false,
+      "note": "UPC-E last digit 4"
+    },
+    {
+      "input": "01234558",
+      "symbology": "upce",
+      "expected": "0012345000058",
+      "instore": false,
+      "note": "UPC-E last digit 5"
+    },
+    {
+      "input": "12345694",
+      "symbology": "upce",
+      "expected": "0123456000094",
+      "instore": false,
+      "note": "UPC-E last digit 9"
+    },
+    {
+      "input": "2012345000001",
+      "symbology": "ean13",
+      "expected": "2012345000001",
+      "instore": true,
+      "note": "prefix 20: in-store item"
+    },
+    {
+      "input": "2912345678906",
+      "symbology": "ean13",
+      "expected": "2912345678906",
+      "instore": true,
+      "note": "prefix 29: in-store item"
+    },
+    {
+      "input": "212345678909",
+      "symbology": "upca",
+      "expected": "0212345678909",
+      "instore": false,
+      "note": "UPC-A starting with 2 becomes prefix 02, not in-store"
+    },
+    {
+      "input": "3012345678902",
+      "symbology": "ean13",
+      "expected": "3012345678902",
+      "instore": false,
+      "note": "prefix 30 is a regular item"
+    },
+    {
+      "input": "4012345678902",
+      "symbology": "ean13",
+      "expected": null,
+      "instore": false,
+      "note": "wrong check digit"
+    },
+    {
+      "input": "4012345678902",
+      "symbology": null,
+      "expected": null,
+      "instore": false,
+      "note": "wrong check digit, symbology unknown"
+    },
+    {
+      "input": "96385075",
+      "symbology": "ean8",
+      "expected": null,
+      "instore": false,
+      "note": "wrong check digit"
+    },
+    {
+      "input": "036000291453",
+      "symbology": "upca",
+      "expected": null,
+      "instore": false,
+      "note": "wrong check digit"
+    },
+    {
+      "input": "04252615",
+      "symbology": "upce",
+      "expected": null,
+      "instore": false,
+      "note": "wrong check digit"
+    },
+    {
+      "input": "24252614",
+      "symbology": "upce",
+      "expected": null,
+      "instore": false,
+      "note": "UPC-E number system must be 0 or 1"
+    },
+    {
+      "input": "12345",
+      "symbology": null,
+      "expected": null,
+      "instore": false,
+      "note": "too short"
+    },
+    {
+      "input": "40123456789012",
+      "symbology": null,
+      "expected": null,
+      "instore": false,
+      "note": "14 digits (GTIN-14) not allowed"
+    },
+    {
+      "input": "40123A5678901",
+      "symbology": "ean13",
+      "expected": null,
+      "instore": false,
+      "note": "non-digit character"
+    },
+    {
+      "input": "",
+      "symbology": "ean13",
+      "expected": null,
+      "instore": false,
+      "note": "empty"
+    },
+    {
+      "input": "4012345678901",
+      "symbology": "ean8",
+      "expected": null,
+      "instore": false,
+      "note": "length does not match symbology"
+    },
+    {
+      "input": "4012345678901",
+      "symbology": "qr",
+      "expected": null,
+      "instore": false,
+      "note": "QR codes are ignored"
+    },
+    {
+      "input": "4012345678901",
+      "symbology": "code128",
+      "expected": null,
+      "instore": false,
+      "note": "Code 128 is ignored"
+    },
+    {
+      "input": "https://example.com/x",
+      "symbology": "qr",
+      "expected": null,
+      "instore": false,
+      "note": "QR codes are ignored"
+    }
+  ]
+}

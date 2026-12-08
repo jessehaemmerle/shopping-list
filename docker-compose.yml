@@ -1,0 +1,21 @@
+# PostgreSQL for development and tests. Port is bound to localhost only.
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: einkauf
+      POSTGRES_PASSWORD: einkauf-dev-only
+      POSTGRES_DB: einkauf
+    ports:
+      - "127.0.0.1:${DB_PORT:-55433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./backend/scripts/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U einkauf -d einkauf"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db-data:

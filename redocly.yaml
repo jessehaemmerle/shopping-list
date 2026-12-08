@@ -1,0 +1,10 @@
+extends:
+  - recommended
+rules:
+  # Health has no client errors.
+  operation-4xx-response:
+    severity: error
+  # Local development server only; the real host is not decided yet (SPEC §11).
+  no-server-example.com: off
+  # Sse* schemas document the payloads of /v1/events and are generated into the clients.
+  no-unused-components: off
