@@ -1082,8 +1082,7 @@ components:
           maximum: 1000
         is_default:
           type: boolean
-          description: Only `true` is accepted; the previous default list loses the flag.
-          enum: [true]
+          description: Only `true` is accepted (`false` is rejected with 400); the previous default list loses the flag.
 
     ItemStatus:
       type: string
