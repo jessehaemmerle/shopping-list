@@ -157,4 +157,8 @@
     <string name="widget_description">Offene Artikel und Scan-Knopf</string>
     <string name="shortcut_scan_short">Scannen</string>
     <string name="shortcut_scan_long">Barcode scannen</string>
+    <string name="notifications_permission_title">Benachrichtigungen</string>
+    <string name="notifications_permission_text">Einkauf meldet sich, wenn jemand aus deinem Haushalt etwas auf die Liste setzt – höchstens einmal in 5 Minuten.</string>
+    <string name="notifications_permission_allow">Erlauben</string>
+    <string name="notifications_permission_later">Später</string>
 </resources>

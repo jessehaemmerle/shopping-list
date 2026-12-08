@@ -157,3 +157,20 @@ Instrumentation-Tests laufen erst in CI bzw. lokal mit SDK.
 - Web-Fallback: Cookie ohne `__Host-`-Präfix, CSP ohne Nonces.
 - Scan-Verlauf eines ausgetretenen Mitglieds bleibt bis zur 90-Tage-Löschung im
   Haushalt sichtbar.
+
+## 2026-12-08 — Vertrag: Push-Token beim Löschen als Query-Parameter
+
+`DELETE /v1/push-tokens?token=…` statt Request-Body: Retrofit (und andere
+Clients) können mit DELETE keinen Body senden. Methode und Pfad bleiben wie in
+SPEC §6. Das Token steht damit in der URL; Reverse-Proxy-Logs sollten Query-
+Strings für diesen Pfad nicht speichern.
+
+## 2026-12-08 — Offline-Sync: Änderungen während einer laufenden Anfrage
+
+Eine Synchronisierung entfernt nur die Warteschlangen-Einträge, die sie gesendet
+hat; spätere Taps (z. B. Abhaken und sofort wieder Aufheben) bleiben in der
+Warteschlange, werden auf die neue Server-Version umgestellt und bleiben in der
+Liste sichtbar. Server-Antworten, SSE-Events und Scan-Ergebnisse wenden noch
+nicht gesendete lokale Änderungen erneut an. Ein Rückgängig für einen Scan,
+dessen Anfrage das Gerät schon verlassen hat (Antwort evtl. verloren), geht
+immer an den Server, nie nur lokal.

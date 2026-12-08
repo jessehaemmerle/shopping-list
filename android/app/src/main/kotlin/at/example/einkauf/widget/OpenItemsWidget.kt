@@ -1,6 +1,8 @@
 package at.example.einkauf.widget
 
 import android.content.Context
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.unit.dp
@@ -37,12 +39,16 @@ interface WidgetEntryPoint {
 /** Home-screen widget: open items + scan button (deep link einkauf://scan, SPEC §7 Schnellstart). */
 class OpenItemsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val count = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java).database().cachedItems().openCountNow()
-        val openText = context.getString(R.string.widget_open_items, count)
+        val dao = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java).database().cachedItems()
+        val initial = dao.openCountNow()
+        // Collected inside the composition: updateAll() during a running Glance session only recomposes.
+        val counts = dao.openCount()
         val scanText = context.getString(R.string.widget_scan)
         val scanIntent = Intent(Intent.ACTION_VIEW, Uri.parse("einkauf://scan"), context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         provideContent {
+            val count by counts.collectAsState(initial = initial)
+            val openText = context.getString(R.string.widget_open_items, count)
             GlanceTheme {
                 Column(
                     modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).padding(12.dp),

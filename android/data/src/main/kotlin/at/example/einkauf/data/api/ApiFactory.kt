@@ -21,10 +21,10 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
 import java.util.concurrent.TimeUnit
 
-/** Supplies the bearer token; `onUnauthorized` is called on any 401. */
+/** Supplies the bearer token; `onUnauthorized` is called on any 401 with the token that request carried. */
 interface TokenProvider {
     fun token(): String?
-    fun onUnauthorized()
+    fun onUnauthorized(requestToken: String?)
 }
 
 /**
@@ -42,9 +42,10 @@ class ApiFactory(baseUrl: String, private val tokens: TokenProvider, userAgent: 
 
     private val auth = Interceptor { chain ->
         val builder = chain.request().newBuilder().header("User-Agent", userAgent)
-        tokens.token()?.let { builder.header("Authorization", "Bearer $it") }
+        val token = tokens.token()
+        token?.let { builder.header("Authorization", "Bearer $it") }
         val response = chain.proceed(builder.build())
-        if (response.code == 401 && chain.request().url.encodedPath.startsWith("/v1/auth/").not()) tokens.onUnauthorized()
+        if (response.code == 401 && chain.request().url.encodedPath.startsWith("/v1/auth/").not()) tokens.onUnauthorized(token)
         response
     }
 

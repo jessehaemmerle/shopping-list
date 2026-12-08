@@ -64,7 +64,8 @@ interface PendingScanDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(scan: PendingScanEntity)
 
-    @Query("SELECT * FROM pending_scans ORDER BY scannedAt")
+    // Insertion order is scan order (scannedAt strings do not sort reliably within a second).
+    @Query("SELECT * FROM pending_scans ORDER BY rowid")
     suspend fun all(): List<PendingScanEntity>
 
     @Query("DELETE FROM pending_scans WHERE clientEventId IN (:ids)")
@@ -79,11 +80,17 @@ interface PendingItemChangeDao {
     @Insert
     suspend fun insert(change: PendingItemChangeEntity)
 
-    @Query("SELECT * FROM pending_item_changes ORDER BY changedAtMillis")
+    @Query("SELECT * FROM pending_item_changes ORDER BY id")
     suspend fun all(): List<PendingItemChangeEntity>
 
     @Query("DELETE FROM pending_item_changes WHERE itemId = :itemId")
     suspend fun deleteForItem(itemId: String)
+
+    @Query("DELETE FROM pending_item_changes WHERE itemId = :itemId AND id <= :maxId")
+    suspend fun deleteUpTo(itemId: String, maxId: Long)
+
+    @Query("UPDATE pending_item_changes SET baseVersion = :version WHERE itemId = :itemId")
+    suspend fun rebase(itemId: String, version: Int)
 }
 
 @Dao
@@ -102,6 +109,9 @@ interface CachedItemDao {
 
     @Query("DELETE FROM cached_items WHERE listId = :listId")
     suspend fun deleteList(listId: String)
+
+    @Query("DELETE FROM cached_items WHERE listId NOT IN (:listIds)")
+    suspend fun retainLists(listIds: List<String>)
 
     @Transaction
     suspend fun replaceList(listId: String, items: List<CachedItemEntity>) {

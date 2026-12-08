@@ -1,6 +1,16 @@
 package at.example.einkauf
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.core.content.ContextCompat
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -65,7 +75,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handle(intent)
+        // Only for a fresh start: after rotation the link was already handled.
+        if (savedInstanceState == null) handle(intent)
         setContent {
             EinkaufTheme {
                 EinkaufRoot(app, sources, onReady = {
@@ -77,6 +88,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handle(intent)
     }
 
@@ -94,7 +106,8 @@ fun EinkaufRoot(app: AppViewModel, sources: BarcodeSourceFactory, onReady: () ->
     LaunchedEffect(Unit) { app.signedOut.collect { snackbar.showSnackbar(context.getString(R.string.signed_out)) } }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        // consumeWindowInsets: the nested Scaffolds must not add the system bars a second time.
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             when (root) {
                 RootState.LOADING -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 RootState.SIGNED_OUT -> AuthScreen(viewModel())
@@ -104,6 +117,7 @@ fun EinkaufRoot(app: AppViewModel, sources: BarcodeSourceFactory, onReady: () ->
                 }
                 RootState.READY -> {
                     LaunchedEffect(Unit) { onReady() }
+                    NotificationPermissionPrompt()
                     MainTabs(app, sources)
                 }
             }
@@ -145,7 +159,7 @@ private fun MainTabs(app: AppViewModel, sources: BarcodeSourceFactory) {
             }
         },
     ) { padding ->
-        val modifier = Modifier.padding(padding)
+        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         // Only the visible tab is composed: the camera stops when the scan tab is left (SPEC §7).
         when (tab) {
             Tab.SCAN -> ScanScreen(viewModel(), sources, modifier)
@@ -159,3 +173,42 @@ private fun MainTabs(app: AppViewModel, sources: BarcodeSourceFactory) {
         }
     }
 }
+
+/**
+ * Android 13+ shows push notifications only after POST_NOTIFICATIONS is
+ * granted, and the system never asks on its own. Explained first (like the
+ * camera), asked once.
+ */
+@Composable
+private fun NotificationPermissionPrompt() {
+    if (!BuildConfig.PUSH_ENABLED || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ui", Context.MODE_PRIVATE) }
+    var show by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !prefs.getBoolean(KEY_NOTIFICATIONS_ASKED, false),
+        )
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    if (!show) return
+    fun done() {
+        prefs.edit().putBoolean(KEY_NOTIFICATIONS_ASKED, true).apply()
+        show = false
+    }
+    AlertDialog(
+        onDismissRequest = { done() },
+        title = { Text(stringResource(R.string.notifications_permission_title)) },
+        text = { Text(stringResource(R.string.notifications_permission_text)) },
+        confirmButton = {
+            TextButton(onClick = {
+                done()
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }) { Text(stringResource(R.string.notifications_permission_allow)) }
+        },
+        dismissButton = { TextButton(onClick = { done() }) { Text(stringResource(R.string.notifications_permission_later)) } },
+        modifier = Modifier.testTag("notifications_prompt"),
+    )
+}
+
+private const val KEY_NOTIFICATIONS_ASKED = "notifications_asked"

@@ -1,6 +1,8 @@
 package at.example.einkauf.ui.scan
 
 import android.Manifest
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -77,6 +79,10 @@ fun ScanScreen(viewModel: ScanViewModel, sources: BarcodeSourceFactory, modifier
             !sources.needsCameraPermission ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
         )
+    }
+    // The permission may have been granted in the system settings meanwhile.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (!granted && ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) granted = true
     }
     var asked by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {

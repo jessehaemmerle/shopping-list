@@ -48,10 +48,18 @@ interface PendingScanStore {
     fun count(): Flow<Int>
 }
 
+/** A queued change with its row id (insertion order). */
+data class QueuedChange(val id: Long, val change: ItemChange)
+
 interface ItemChangeStore {
     suspend fun add(change: ItemChange)
     suspend fun all(): List<ItemChange>
+    suspend fun queued(): List<QueuedChange>
     suspend fun removeForItem(itemId: String)
+    /** Removes only the rows a flush has sent; later taps stay queued. */
+    suspend fun removeUpTo(itemId: String, maxId: Long)
+    /** Moves the remaining rows of an item onto the server version just received. */
+    suspend fun rebase(itemId: String, version: Int)
 }
 
 interface ItemCache {
@@ -60,6 +68,8 @@ interface ItemCache {
     suspend fun upsert(items: List<CachedItem>)
     suspend fun delete(ids: Collection<String>)
     suspend fun replaceList(listId: String, items: List<CachedItem>)
+    /** Drops items of lists that no longer exist. */
+    suspend fun retainLists(listIds: Set<String>)
     fun openCount(): Flow<Int>
 }
 
@@ -72,4 +82,24 @@ interface ProductCache {
 interface CursorStore {
     suspend fun get(listId: String): String?
     suspend fun set(listId: String, cursor: String?)
+}
+
+/**
+ * Writes server state into the cache and re-applies changes that are still
+ * queued for those items, so a live event or a sync answer never reverts a
+ * tap the server has not seen yet (optimistic UI, SPEC §5.4).
+ */
+suspend fun ItemCache.upsertKeepingLocal(fresh: List<CachedItem>, changes: ItemChangeStore) {
+    if (fresh.isEmpty()) return
+    upsert(fresh)
+    reapplyQueued(fresh.map { it.id }.toSet(), changes)
+}
+
+suspend fun ItemCache.reapplyQueued(itemIds: Set<String>?, changes: ItemChangeStore) {
+    val pending = changes.all().filter { itemIds == null || it.itemId in itemIds }
+    for (change in at.example.einkauf.core.ItemSync.coalesce(pending)) {
+        val cached = get(change.itemId) ?: continue
+        val applied = at.example.einkauf.core.ItemSync.applyLocally(cached.toState(), change)
+        upsert(listOf(cached.copy(status = applied.status, quantity = applied.quantity, name = applied.name)))
+    }
 }

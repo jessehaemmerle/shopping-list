@@ -4,6 +4,8 @@ import at.example.einkauf.core.ItemChange
 import at.example.einkauf.core.ItemStatus
 import at.example.einkauf.data.api.ApiFactory
 import at.example.einkauf.data.api.TokenProvider
+import at.example.einkauf.core.Category
+import at.example.einkauf.data.sync.CachedItem
 import at.example.einkauf.data.sync.PendingScan
 import at.example.einkauf.data.sync.SyncEngine
 import at.example.einkauf.data.sync.SyncOutcome
@@ -40,6 +42,8 @@ class SyncEngineTest {
     private val processed = Collections.synchronizedSet(mutableSetOf<String>())
     @Volatile private var online = false
     @Volatile private var dropFirstResponse = false
+    /** Runs on the server thread while a PATCH is "in flight" (simulates a tap during the request). */
+    @Volatile private var duringPatch: (() -> Unit)? = null
     private val listId = UUID.randomUUID().toString()
 
     private val scans = FakeScanStore()
@@ -82,6 +86,7 @@ class SyncEngineTest {
                     }
                     path.startsWith("/v1/items/") && request.method == "PATCH" -> {
                         val id = path.removePrefix("/v1/items/")
+                        duringPatch?.let { duringPatch = null; it() }
                         val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
                         val (version, status) = serverItems[id]!!
                         if (body["version"]!!.jsonPrimitive.content.toInt() != version) {
@@ -109,7 +114,7 @@ class SyncEngineTest {
         server.start()
         val tokens = object : TokenProvider {
             override fun token() = "test-token"
-            override fun onUnauthorized() {}
+            override fun onUnauthorized(requestToken: String?) {}
         }
         engine = SyncEngine(ApiFactory(server.url("/").toString(), tokens, "Einkauf-Test"), scans, changes, items, products, cursors)
     }
@@ -171,6 +176,33 @@ class SyncEngineTest {
         assertEquals(SyncOutcome.Done, engine.flushChanges())
         assertEquals(3 to "open", serverItems[id])
         assertEquals(7, items.get(id)!!.quantity)
+    }
+
+    @Test
+    fun tapDuringAnInFlightPatchIsKeptRebasedAndSentNext() = runBlocking {
+        val id = UUID.randomUUID().toString()
+        serverItems[id] = 1 to "open"
+        val cached = CachedItem(id, listId, null, "Milch", 7, Category.MILCHPRODUKTE, ItemStatus.CHECKED, null, 1, false, null)
+        items.upsert(listOf(cached))
+        changes.add(ItemChange(id, baseVersion = 1, status = ItemStatus.CHECKED, changedAtMillis = 1))
+        // While the "check" is on its way, the user unchecks again.
+        duringPatch = {
+            runBlocking {
+                items.upsert(listOf(cached.copy(status = ItemStatus.OPEN)))
+                changes.add(ItemChange(id, baseVersion = 1, status = ItemStatus.OPEN, changedAtMillis = 2))
+            }
+        }
+        online = true
+        assertEquals(SyncOutcome.Done, engine.flushChanges())
+        assertEquals(2 to "checked", serverItems[id])
+        assertEquals("the later tap is still queued", 1, changes.all().size)
+        assertEquals("and rebased onto the server version", 2, changes.all().single().baseVersion)
+        assertEquals("the server answer does not revert the visible tap", ItemStatus.OPEN, items.get(id)!!.status)
+
+        assertEquals(SyncOutcome.Done, engine.flushChanges())
+        assertEquals("sent without a conflict", 3 to "open", serverItems[id])
+        assertTrue(changes.all().isEmpty())
+        assertEquals(ItemStatus.OPEN, items.get(id)!!.status)
     }
 
     @Test

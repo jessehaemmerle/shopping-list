@@ -733,12 +733,18 @@ paths:
       tags: [push]
       operationId: deletePushToken
       summary: Remove a push token
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DeletePushTokenRequest'
+      description: |
+        The token is a query parameter: many HTTP clients (e.g. Retrofit)
+        cannot send a body with DELETE.
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 4096
+            pattern: '^[A-Za-z0-9_:\-]+$'
       responses:
         '204':
           description: Removed (also when it did not exist)
@@ -1437,18 +1443,6 @@ components:
         platform:
           type: string
           enum: [apns, fcm]
-        token:
-          type: string
-          minLength: 8
-          maxLength: 4096
-          pattern: '^[A-Za-z0-9_:\-]+$'
-          description: APNs device token (hex) or FCM registration token.
-
-    DeletePushTokenRequest:
-      type: object
-      additionalProperties: false
-      required: [token]
-      properties:
         token:
           type: string
           minLength: 8

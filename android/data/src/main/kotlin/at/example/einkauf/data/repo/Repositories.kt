@@ -4,7 +4,6 @@ import at.example.einkauf.api.models.Category as ApiCategory
 import at.example.einkauf.api.models.CreateHouseholdRequest
 import at.example.einkauf.api.models.CreateItemRequest
 import at.example.einkauf.api.models.CreateListRequest
-import at.example.einkauf.api.models.DeletePushTokenRequest
 import at.example.einkauf.api.models.Household
 import at.example.einkauf.api.models.Invite
 import at.example.einkauf.api.models.Item
@@ -39,6 +38,8 @@ import at.example.einkauf.data.sync.ProductCache
 import at.example.einkauf.data.sync.SyncCoordinator
 import at.example.einkauf.data.sync.SyncEngine
 import at.example.einkauf.data.sync.toCached
+import at.example.einkauf.data.sync.upsertKeepingLocal
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -89,7 +90,7 @@ class AccountRepository(
     }
 
     suspend fun signOut() {
-        session.pushToken()?.let { token -> runCatching { api.push.deletePushToken(DeletePushTokenRequest(token)) } }
+        session.pushToken()?.let { token -> runCatching { api.push.deletePushToken(token) } }
         runCatching { api.authApi.signOut() }
         cleaner.clearAll()
         session.clear()
@@ -150,15 +151,33 @@ class ListRepository(
     private val _lists = MutableStateFlow<List<ShoppingList>>(emptyList())
     val lists: StateFlow<List<ShoppingList>> = _lists
 
-    /** Loads lists from the server, falling back to the last known ones when offline. */
+    /**
+     * Loads lists from the server. Any failure (offline, 5xx during a deploy,
+     * 404 after leaving the household elsewhere) falls back to the last known
+     * lists instead of failing the caller.
+     */
     suspend fun refreshLists(): List<ShoppingList> {
         val fresh = try {
             api.lists.getLists().bodyOrThrow(api).lists.also { session.setCachedLists(api.json.encodeToString(listSerializer, it)) }
-        } catch (e: IOException) {
-            session.cachedLists()?.let { runCatching { api.json.decodeFromString(listSerializer, it) }.getOrNull() } ?: _lists.value
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return fallbackLists()
         }
         _lists.value = fresh
+        // Items of lists deleted elsewhere must not count in the widget any more.
+        items.retainLists(fresh.map { it.id.toString() }.toSet())
         return fresh
+    }
+
+    private suspend fun fallbackLists(): List<ShoppingList> {
+        val cached = session.cachedLists()?.let { runCatching { api.json.decodeFromString(listSerializer, it) }.getOrNull() }
+        return (cached ?: _lists.value).also { _lists.value = it }
+    }
+
+    /** Forgets the lists of the previous account or household. */
+    fun reset() {
+        _lists.value = emptyList()
     }
 
     fun observeItems(listId: String): Flow<List<CachedItem>> = items.observe(listId)
@@ -167,28 +186,36 @@ class ListRepository(
 
     suspend fun sync(listIds: List<String>) = sync.syncNow(listIds)
 
-    /** Optimistic local change, sent now or later (SPEC §5.4). */
-    suspend fun setStatus(item: CachedItem, status: ItemStatus) {
-        if (item.status == status) return
-        items.upsert(listOf(item.copy(status = status)))
-        changes.add(ItemChange(item.id, item.version, status = status, changedAtMillis = clock.millis()))
+    /**
+     * Optimistic local change, sent now or later (SPEC §5.4). Starts from the
+     * current cached row (not the UI's copy, which may be older) and queues one
+     * change for all edited fields.
+     */
+    suspend fun update(itemId: String, status: ItemStatus? = null, quantity: Int? = null, name: String? = null) {
+        val current = items.get(itemId) ?: return
+        val q = quantity?.coerceIn(1, 999)?.takeIf { it != current.quantity }
+        val n = name?.trim()?.take(200)?.takeIf { it.isNotEmpty() && it != current.name }
+        val st = status?.takeIf { it != current.status }
+        if (q == null && n == null && st == null) return
+        items.upsert(
+            listOf(
+                current.copy(
+                    status = st ?: current.status,
+                    quantity = q ?: current.quantity,
+                    name = n ?: current.name,
+                    needsName = if (n != null) false else current.needsName,
+                ),
+            ),
+        )
+        changes.add(ItemChange(itemId, current.version, status = st, quantity = q, name = n, changedAtMillis = clock.millis()))
         sync.kick()
     }
 
-    suspend fun setQuantity(item: CachedItem, quantity: Int) {
-        val q = quantity.coerceIn(1, 999)
-        items.upsert(listOf(item.copy(quantity = q)))
-        changes.add(ItemChange(item.id, item.version, quantity = q, changedAtMillis = clock.millis()))
-        sync.kick()
-    }
+    suspend fun setStatus(item: CachedItem, status: ItemStatus) = update(item.id, status = status)
 
-    suspend fun rename(item: CachedItem, name: String) {
-        val n = name.trim().take(200)
-        if (n.isEmpty()) return
-        items.upsert(listOf(item.copy(name = n, needsName = false)))
-        changes.add(ItemChange(item.id, item.version, name = n, changedAtMillis = clock.millis()))
-        sync.kick()
-    }
+    suspend fun setQuantity(item: CachedItem, quantity: Int) = update(item.id, quantity = quantity)
+
+    suspend fun rename(item: CachedItem, name: String) = update(item.id, name = name)
 
     /** Deleting needs the network (no tombstone queue on the device); restores the row on failure. */
     suspend fun delete(item: CachedItem) {
@@ -240,12 +267,12 @@ class ListRepository(
         refreshLists()
     }
 
-    /** Applies a live event (SSE) to the cache. */
+    /** Applies a live event (SSE) to the cache; queued local taps stay visible. */
     suspend fun applyRemote(item: Item) {
         val local = items.get(item.id.toString())
         // Ignore stale events (an older version arriving after a newer local state).
         if (local != null && local.version > item.version) return
-        items.upsert(listOf(item.toCached()))
+        items.upsertKeepingLocal(listOf(item.toCached()), changes)
     }
 
     suspend fun applyRemoteDelete(id: String) = items.delete(listOf(id))
@@ -265,6 +292,8 @@ class ScanRepository(
     private val products: ProductCache,
     private val engine: SyncEngine,
     private val sync: SyncCoordinator,
+    private val items: ItemCache,
+    private val changes: ItemChangeStore,
     private val clock: Clock = Clock.systemUTC(),
 ) {
     /** Server results of sent scans. */
@@ -295,9 +324,17 @@ class ScanRepository(
 
     suspend fun undo(clientEventId: String): UndoOutcome {
         if (engine.cancelPending(clientEventId)) return UndoOutcome.Undone
+        // The scan was sent (maybe without an answer): make sure the server has it before undoing.
+        if (engine.flushScans() == at.example.einkauf.data.sync.SyncOutcome.Retry) throw IOException("scan not delivered yet")
         val r = api.scans.undoScan(UUID.fromString(clientEventId))
         return when {
-            r.isSuccessful -> UndoOutcome.Undone
+            r.isSuccessful -> {
+                r.body()?.let { body ->
+                    body.item?.let { items.upsertKeepingLocal(listOf(it.toCached()), changes) }
+                    body.deletedItemId?.let { items.delete(listOf(it.toString())) }
+                }
+                UndoOutcome.Undone
+            }
             r.code() == 409 || r.code() == 404 -> UndoOutcome.Expired
             else -> throw ApiException(r.code(), api.errorCode(r))
         }

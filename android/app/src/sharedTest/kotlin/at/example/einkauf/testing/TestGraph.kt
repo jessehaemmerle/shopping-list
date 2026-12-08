@@ -42,7 +42,7 @@ class TestGraph(baseUrl: String, dir: File) {
     val engine = SyncEngine(api, scans, changes, items, products, FakeCursorStore())
     var scheduled = 0
     val coordinator = SyncCoordinator(engine, { scheduled++ }, scope)
-    val scanRepo = ScanRepository(api, scans, products, engine, coordinator)
+    val scanRepo = ScanRepository(api, scans, products, engine, coordinator, items, changes)
     val listRepo = ListRepository(api, session, items, changes, coordinator)
     val feedback = RecordingFeedback()
 }

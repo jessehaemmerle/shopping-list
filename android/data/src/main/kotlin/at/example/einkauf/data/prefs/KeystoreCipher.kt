@@ -14,7 +14,8 @@ import javax.crypto.spec.GCMParameterSpec
  * token "Keystore-verschlüsselt in DataStore"). Output: base64(iv || ciphertext).
  */
 class KeystoreCipher(private val alias: String = "einkauf_session_token") : SecretCipher {
-    private val keyStore: KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+    // Lazy: the Keystore is only touched off the main thread, on first encrypt/decrypt.
+    private val keyStore: KeyStore by lazy { KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) } }
 
     private fun key(): SecretKey {
         (keyStore.getEntry(alias, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }

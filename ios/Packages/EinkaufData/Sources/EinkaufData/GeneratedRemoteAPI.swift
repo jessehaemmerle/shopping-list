@@ -259,7 +259,7 @@ public struct GeneratedRemoteAPI: RemoteAPI {
     }
 
     public func deletePushToken(_ token: String) async throws(RemoteError) {
-        try await call { _ = try await client.deletePushToken(body: .json(.init(token: token))) }
+        try await call { _ = try await client.deletePushToken(query: .init(token: token)) }
     }
 
     public func events() -> AsyncThrowingStream<ServerEvent, any Error> {

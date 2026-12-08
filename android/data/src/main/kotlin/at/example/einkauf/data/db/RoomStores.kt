@@ -10,6 +10,7 @@ import at.example.einkauf.data.sync.ItemChangeStore
 import at.example.einkauf.data.sync.PendingScan
 import at.example.einkauf.data.sync.PendingScanStore
 import at.example.einkauf.data.sync.ProductCache
+import at.example.einkauf.data.sync.QueuedChange
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -37,10 +38,13 @@ class RoomItemChangeStore(private val dao: PendingItemChangeDao) : ItemChangeSto
             changedAtMillis = change.changedAtMillis,
         ),
     )
-    override suspend fun all() = dao.all().map {
-        ItemChange(it.itemId, it.baseVersion, it.status?.let(ItemStatus::fromApi), it.quantity, it.name, it.changedAtMillis)
+    override suspend fun all() = queued().map { it.change }
+    override suspend fun queued() = dao.all().map {
+        QueuedChange(it.id, ItemChange(it.itemId, it.baseVersion, it.status?.let(ItemStatus::fromApi), it.quantity, it.name, it.changedAtMillis))
     }
     override suspend fun removeForItem(itemId: String) = dao.deleteForItem(itemId)
+    override suspend fun removeUpTo(itemId: String, maxId: Long) = dao.deleteUpTo(itemId, maxId)
+    override suspend fun rebase(itemId: String, version: Int) = dao.rebase(itemId, version)
 }
 
 class RoomItemCache(private val dao: CachedItemDao) : ItemCache {
@@ -51,6 +55,9 @@ class RoomItemCache(private val dao: CachedItemDao) : ItemCache {
         ids.chunked(500).forEach { dao.delete(it) }
     }
     override suspend fun replaceList(listId: String, items: List<CachedItem>) = dao.replaceList(listId, items.map { it.toEntity() })
+    override suspend fun retainLists(listIds: Set<String>) {
+        if (listIds.isNotEmpty()) dao.retainLists(listIds.toList())
+    }
     override fun openCount(): Flow<Int> = dao.openCount()
 }
 

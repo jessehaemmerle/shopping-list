@@ -49,12 +49,17 @@ openApiGenerate {
 }
 tasks.named("openApiGenerate") {
     // ApiFactory replaces the generated ApiClient (which would need okhttp logging-interceptor).
-    doLast { openApiOut.get().file("src/main/kotlin/at/example/einkauf/api/infrastructure/ApiClient.kt").asFile.delete() }
+    // Resolved into a provider here so the action does not capture the build script (configuration cache).
+    val generatedApiClient = openApiOut.map { it.file("src/main/kotlin/at/example/einkauf/api/infrastructure/ApiClient.kt") }
+    doLast { generatedApiClient.get().asFile.delete() }
 }
 tasks.named("preBuild") { dependsOn("openApiGenerate") }
 // AGP 9: generated sources are registered through the Variant API (openApiGenerate runs before preBuild).
 androidComponents {
     onVariants { variant ->
+        // A static source directory must exist at configuration time; on a clean checkout it is created
+        // empty here and filled by openApiGenerate before compilation (preBuild depends on it).
+        layout.buildDirectory.dir("generated/openapi/src/main/kotlin").get().asFile.mkdirs()
         variant.sources.kotlin?.addStaticSourceDirectory("build/generated/openapi/src/main/kotlin")
     }
 }

@@ -180,8 +180,7 @@ fun ListScreen(viewModel: ListViewModel, onUnknownProducts: () -> Unit, modifier
         EditItemDialog(
             item = item,
             onSave = { name, quantity ->
-                if (name != item.name) viewModel.rename(item, name)
-                if (quantity != item.quantity) viewModel.setQuantity(item, quantity)
+                viewModel.edit(item, name, quantity)
                 editing = null
             },
             onDismiss = { editing = null },

@@ -28,7 +28,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -90,15 +93,23 @@ class ListViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
-        refresh()
+        // First load, and again whenever the account or household changes (the VM outlives sign-out).
+        session.info.map { it.householdId }.distinctUntilChanged().filterNotNull().onEach { refresh() }.launchIn(viewModelScope)
     }
 
     fun refresh() {
         viewModelScope.launch {
             refreshing.value = true
-            val ids = repo.refreshLists().map { it.id.toString() }
-            repo.sync(ids)
-            refreshing.value = false
+            try {
+                val ids = repo.refreshLists().map { it.id.toString() }
+                repo.sync(ids)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _errors.tryEmit(e)
+            } finally {
+                refreshing.value = false
+            }
         }
     }
 
@@ -109,12 +120,19 @@ class ListViewModel @Inject constructor(
      */
     fun live(): Flow<Unit> = events.events().map { event -> apply(event) }
 
+    /** Never throws: a failing event must not end the live stream. */
     private suspend fun apply(event: ServerEvent) {
-        when (event) {
-            ServerEvent.Connected -> repo.sync(repo.lists.value.map { it.id.toString() })
-            is ServerEvent.ItemUpserted -> repo.applyRemote(event.payload.item)
-            is ServerEvent.ItemDeleted -> repo.applyRemoteDelete(event.payload.id.toString())
-            is ServerEvent.ListChanged -> repo.refreshLists()
+        try {
+            when (event) {
+                ServerEvent.Connected -> repo.sync(repo.lists.value.map { it.id.toString() })
+                is ServerEvent.ItemUpserted -> repo.applyRemote(event.payload.item)
+                is ServerEvent.ItemDeleted -> repo.applyRemoteDelete(event.payload.id.toString())
+                is ServerEvent.ListChanged -> repo.refreshLists()
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The next (re)connect runs a delta sync and catches up.
         }
     }
 
@@ -127,6 +145,9 @@ class ListViewModel @Inject constructor(
     fun setQuantity(item: CachedItem, quantity: Int) = launchCatching { repo.setQuantity(item, quantity) }
 
     fun rename(item: CachedItem, name: String) = launchCatching { repo.rename(item, name) }
+
+    /** Name and quantity from the edit dialog as one change (unchanged fields are skipped by the repository). */
+    fun edit(item: CachedItem, name: String, quantity: Int) = launchCatching { repo.update(item.id, name = name, quantity = quantity) }
 
     fun delete(item: CachedItem) = launchCatching {
         try {

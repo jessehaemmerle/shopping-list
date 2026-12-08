@@ -74,7 +74,7 @@ class SessionAndRepositoryTest {
             val engine = SyncEngine(api, scans, FakeChangeStore(), FakeItemCache(), FakeProductCache(), FakeCursorStore())
             var scheduled = 0
             val coordinator = SyncCoordinator(engine, { scheduled++ }, scope)
-            val repo = ScanRepository(api, scans, FakeProductCache(), engine, coordinator)
+            val repo = ScanRepository(api, scans, FakeProductCache(), engine, coordinator, FakeItemCache(), FakeChangeStore())
             // Server down: the scan stays queued.
             server.close()
             val local = repo.submit("4012345678901", add = true, quantity = 2, listId = null)
@@ -90,7 +90,7 @@ class SessionAndRepositoryTest {
             server.start()
             val api = ApiFactory(server.url("/").toString(), newStore(), "test")
             val engine = SyncEngine(api, FakeScanStore(), FakeChangeStore(), FakeItemCache(), FakeProductCache(), FakeCursorStore())
-            val repo = ScanRepository(api, FakeScanStore(), FakeProductCache(), engine, SyncCoordinator(engine, {}, scope))
+            val repo = ScanRepository(api, FakeScanStore(), FakeProductCache(), engine, SyncCoordinator(engine, {}, scope), FakeItemCache(), FakeChangeStore())
             assertEquals(UndoOutcome.Expired, repo.undo("0193a5a0-0000-7000-8000-000000000001"))
         }
     }
@@ -114,5 +114,41 @@ class SessionAndRepositoryTest {
         // The coordinator falls back to the background scheduler.
         repeat(50) { if (scheduled == 0) Thread.sleep(50) }
         assertEquals(1, scheduled)
+    }
+
+    @Test
+    fun listsFallBackToTheLastKnownOnesOnAnyServerError() = runBlocking {
+        MockWebServer().use { server ->
+            val lists = """{"lists":[{"id":"0193a5a0-0000-7000-8000-0000000000b1","name":"Einkauf","is_default":true,"position":0,"open_count":2}]}"""
+            server.enqueue(MockResponse.Builder().code(200).addHeader("content-type", "application/json").body(lists).build())
+            server.enqueue(MockResponse.Builder().code(503).build())
+            server.enqueue(MockResponse.Builder().code(404).addHeader("content-type", "application/json").body("""{"error":{"code":"no_household","message":"x"}}""").build())
+            server.start()
+            val store = newStore()
+            val api = ApiFactory(server.url("/").toString(), store, "test")
+            val items = FakeItemCache()
+            val changes = FakeChangeStore()
+            val engine = SyncEngine(api, FakeScanStore(), changes, items, FakeProductCache(), FakeCursorStore())
+            val repo = ListRepository(api, store, items, changes, SyncCoordinator(engine, {}, scope))
+            assertEquals(1, repo.refreshLists().size)
+            // A deploy (503) or a stale household (404) must not crash the caller.
+            assertEquals("Einkauf", repo.refreshLists().single().name)
+            assertEquals("Einkauf", repo.refreshLists().single().name)
+            repo.reset()
+            assertTrue(repo.lists.value.isEmpty())
+            store.setHousehold("other")
+            assertNull("lists of the old household are not a fallback any more", store.cachedLists())
+        }
+    }
+
+    @Test
+    fun aLate401ForAnOldTokenDoesNotSignOutTheNewSession() = runBlocking {
+        val store = newStore()
+        store.signedIn("old-token", "u1", "Anna", "h1")
+        store.signedIn("new-token", "u1", "Anna", "h1")
+        store.onUnauthorized("old-token")
+        assertEquals("new-token", store.token())
+        store.onUnauthorized("new-token")
+        assertNull(store.token())
     }
 }

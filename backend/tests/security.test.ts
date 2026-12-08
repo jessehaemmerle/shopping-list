@@ -117,6 +117,17 @@ describe("push token format", () => {
     const bad = await call("PUT", "/v1/push-tokens", { token: u.token, body: { platform: "fcm", token: "abc def/../<script>" } });
     expect(bad.status).toBe(400);
   });
+
+  it("deletes a token given as query parameter (DELETE without body)", async () => {
+    const u = await registerUser();
+    const fcm = "fcm-token_to:delete";
+    await call("PUT", "/v1/push-tokens", { token: u.token, body: { platform: "fcm", token: fcm } });
+    const { pushTokens } = await import("../src/db/schema");
+    expect(await getDb().select().from(pushTokens).where(eq(pushTokens.token, fcm))).toHaveLength(1);
+    expect((await call("DELETE", `/v1/push-tokens?token=${encodeURIComponent(fcm)}`, { token: u.token })).status).toBe(204);
+    expect(await getDb().select().from(pushTokens).where(eq(pushTokens.token, fcm))).toHaveLength(0);
+    expect((await call("DELETE", "/v1/push-tokens", { token: u.token })).status).toBe(400);
+  });
 });
 
 describe("SSE authorization", () => {

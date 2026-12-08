@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Push strings are only referenced by name from FCM (loc keys): keep them in shrunk release builds. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/push_title,@string/push_new_item,@string/push_new_items" />

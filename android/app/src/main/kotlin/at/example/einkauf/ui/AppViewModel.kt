@@ -44,8 +44,9 @@ class AppViewModel @Inject constructor(
     /** Server rejected the token: back to sign-in with a message. */
     val signedOut: SharedFlow<Unit> = session.signedOut
 
-    val root: StateFlow<RootState> = combine(session.token, session.info) { token, info ->
+    val root: StateFlow<RootState> = combine(session.loaded, session.token, session.info) { loaded, token, info ->
         when {
+            !loaded -> RootState.LOADING
             token == null -> RootState.SIGNED_OUT
             info.householdId == null -> RootState.NO_HOUSEHOLD
             else -> RootState.READY
@@ -57,7 +58,10 @@ class AppViewModel @Inject constructor(
             signedOut.collect { cleaner.clearAll() }
         }
         // Household membership may have changed on another device.
-        viewModelScope.launch { if (session.token() != null) runCatching { accounts.refresh() } }
+        viewModelScope.launch {
+            session.awaitLoaded()
+            if (session.token.value != null) runCatching { accounts.refresh() }
+        }
     }
 
     fun open(link: DeepLink) {

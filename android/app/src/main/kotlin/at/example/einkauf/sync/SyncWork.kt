@@ -36,11 +36,19 @@ class SyncWorker @AssistedInject constructor(
     private val coordinator: SyncCoordinator,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        if (session.token() == null) return Result.success()
-        val ids = lists.refreshLists().map { it.id.toString() }
-        return when (coordinator.syncNow(ids)) {
-            SyncOutcome.Done -> Result.success()
-            SyncOutcome.Retry -> Result.retry()
+        session.awaitLoaded()
+        if (session.token.value == null) return Result.success()
+        return try {
+            val ids = lists.refreshLists().map { it.id.toString() }
+            when (coordinator.syncNow(ids)) {
+                SyncOutcome.Done -> Result.success()
+                SyncOutcome.Retry -> Result.retry()
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Unexpected server answers must not drop the queue: try again with backoff.
+            Result.retry()
         }
     }
 }

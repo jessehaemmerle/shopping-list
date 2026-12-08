@@ -30,7 +30,7 @@ class LiveBackendTest {
         var token: String? = null
         val api = ApiFactory(baseUrl, object : TokenProvider {
             override fun token() = token
-            override fun onUnauthorized() {}
+            override fun onUnauthorized(requestToken: String?) {}
         }, "Einkauf-LiveTest")
         val scans = FakeScanStore()
         val changes = FakeChangeStore()

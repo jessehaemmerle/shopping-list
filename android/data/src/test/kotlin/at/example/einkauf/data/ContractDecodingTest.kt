@@ -15,7 +15,7 @@ class ContractDecodingTest {
         "http://localhost/",
         object : TokenProvider {
             override fun token(): String? = null
-            override fun onUnauthorized() {}
+            override fun onUnauthorized(requestToken: String?) {}
         },
         "test",
     ).json

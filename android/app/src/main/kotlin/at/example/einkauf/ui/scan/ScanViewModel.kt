@@ -19,6 +19,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -88,7 +93,10 @@ class ScanViewModel @Inject constructor(
         viewModelScope.launch {
             scans.results.collect { r -> awaiting.remove(r.clientEventId.toString())?.complete(r) }
         }
-        viewModelScope.launch { lists.refreshLists() }
+        // Reload the lists for the current household (also after a sign-in or household switch).
+        session.info.map { it.householdId }.distinctUntilChanged().filterNotNull()
+            .onEach { lists.refreshLists() }
+            .launchIn(viewModelScope)
     }
 
     fun setAddMode(add: Boolean) = controls.update { it.copy(addMode = add) }
@@ -134,9 +142,12 @@ class ScanViewModel @Inject constructor(
                 withTimeoutOrNull(5_000) { waiter.await() }?.let { result -> serverContent(result, local)?.let { refine(local, it) } }
             } else {
                 val result = withTimeoutOrNull(1_500) { waiter.await() }
-                val content = result?.let { serverContent(it, local) } ?: BannerContent.SavedOffline
-                if (content is BannerContent.Unknown) feedback.unknown() else feedback.success()
-                show(local, content)
+                // No answer yet: saved locally. An answer without content (invalid, duplicate): no banner, no haptic.
+                val content = if (result == null) BannerContent.SavedOffline else serverContent(result, local)
+                if (content != null) {
+                    if (content is BannerContent.Unknown) feedback.unknown() else feedback.success()
+                    show(local, content)
+                }
             }
             awaiting.remove(local.clientEventId)
         }

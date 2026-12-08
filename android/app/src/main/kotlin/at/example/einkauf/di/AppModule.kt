@@ -98,8 +98,9 @@ object AppModule {
 
     /** Clears cached data on sign-out / household change. Unsent scans are dropped too: they belong to the old household. */
     @Provides @Singleton
-    fun cleaner(db: EinkaufDatabase): LocalDataCleaner = LocalDataCleaner {
+    fun cleaner(db: EinkaufDatabase, lists: dagger.Lazy<ListRepository>): LocalDataCleaner = LocalDataCleaner {
         withContext(Dispatchers.IO) { db.clearAllTables() }
+        lists.get().reset()
     }
 
     @Provides @Singleton
@@ -113,8 +114,15 @@ object AppModule {
         ListRepository(api, session, items, changes, sync)
 
     @Provides @Singleton
-    fun scans(api: ApiFactory, scans: PendingScanStore, products: ProductCache, engine: SyncEngine, sync: SyncCoordinator) =
-        ScanRepository(api, scans, products, engine, sync)
+    fun scans(
+        api: ApiFactory,
+        scans: PendingScanStore,
+        products: ProductCache,
+        engine: SyncEngine,
+        sync: SyncCoordinator,
+        items: ItemCache,
+        changes: ItemChangeStore,
+    ) = ScanRepository(api, scans, products, engine, sync, items, changes)
 
     @Provides @Singleton
     fun products(api: ApiFactory, products: ProductCache) = ProductRepository(api, products)
