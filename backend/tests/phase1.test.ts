@@ -11,7 +11,7 @@ describe("Phase 1 acceptance (SPEC §10)", () => {
     });
     expect(signUp.status).toBe(201);
     expect(signUp.body.user.email).toBe("anna@example.at");
-    expect(signUp.body.household).toBeNull();
+    expect(signUp.body.household).toBeUndefined();
     const token = signUp.body.token as string;
 
     const household = await call("POST", "/v1/households", { token, body: { name: "WG Lindengasse" } });

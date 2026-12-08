@@ -39,7 +39,7 @@ describe("POST /v1/scans (SPEC §5.2)", () => {
     const event = scanEvent("4012345678901");
     await call("POST", "/v1/scans", { token: a.token, body: { events: [event] } });
     const res = await call("POST", "/v1/scans", { token: b.token, body: { events: [event] } });
-    expect(res.body.results[0]).toEqual({ client_event_id: event.client_event_id, status: "duplicate", item: null, product: null });
+    expect(res.body.results[0]).toEqual({ client_event_id: event.client_event_id, status: "duplicate" });
     expect(await items(b.token, b.defaultListId!)).toHaveLength(0);
   });
 
@@ -65,7 +65,8 @@ describe("POST /v1/scans (SPEC §5.2)", () => {
     expect(rem.body.results[0]).toMatchObject({ status: "removed", item: { quantity: 2 } });
     expect(await items(u.token, u.defaultListId!)).toHaveLength(0);
     const none = await call("POST", "/v1/scans", { token: u.token, body: { events: [scanEvent("4012345678901", { mode: "remove" })] } });
-    expect(none.body.results[0]).toMatchObject({ status: "not_on_list", item: null });
+    expect(none.body.results[0]).toMatchObject({ status: "not_on_list" });
+    expect(none.body.results[0]).not.toHaveProperty("item");
   });
 
   it("a checked item does not absorb new scans", async () => {
@@ -208,7 +209,7 @@ describe("POST /v1/scans/{id}/undo (SPEC §5.3)", () => {
     expect(undoB.status).toBe(200);
     expect(undoB.body.item.quantity).toBe(1);
     const undoA = await call("POST", `/v1/scans/${a.id}/undo`, { token: u.token });
-    expect(undoA.body).toEqual({ client_event_id: a.id, item: null, deleted_item_id: a.result.item.id });
+    expect(undoA.body).toEqual({ client_event_id: a.id, deleted_item_id: a.result.item.id });
     expect(await items(u.token, u.defaultListId!)).toHaveLength(0);
   });
 

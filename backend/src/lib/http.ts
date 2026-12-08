@@ -14,6 +14,17 @@ export function json(body: unknown, status = 200, headers?: Record<string, strin
   });
 }
 
+/**
+ * Optional object references are omitted instead of sent as `null`
+ * (openapi.yaml): code generators handle optional references much better
+ * than `oneOf: [$ref, null]`.
+ */
+export function omitNull<T extends object, K extends keyof T>(value: T, ...keys: K[]): T {
+  const copy = { ...value };
+  for (const key of keys) if (copy[key] === null) delete copy[key];
+  return copy;
+}
+
 export function noContent(): Response {
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }

@@ -64,7 +64,7 @@ describe("households and invites", () => {
     expect((await call("POST", "/v1/households/leave", { token: owner.token })).status).toBe(204);
     const hh = await call("GET", "/v1/households/current", { token: member.token });
     expect(hh.body.role).toBe("owner");
-    expect((await call("GET", "/v1/me", { token: owner.token })).body.household).toBeNull();
+    expect((await call("GET", "/v1/me", { token: owner.token })).body.household).toBeUndefined();
 
     expect((await call("POST", "/v1/households/leave", { token: member.token })).status).toBe(204);
     expect(await getDb().select().from(households)).toHaveLength(0);

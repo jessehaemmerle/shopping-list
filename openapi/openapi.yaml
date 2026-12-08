@@ -887,7 +887,7 @@ components:
     AuthResponse:
       type: object
       additionalProperties: false
-      required: [token, user, household]
+      required: [token, user]
       properties:
         token:
           type: string
@@ -895,10 +895,8 @@ components:
         user:
           $ref: '#/components/schemas/User'
         household:
-          description: The user's household, or null when the user has none yet.
-          oneOf:
-            - $ref: '#/components/schemas/Household'
-            - type: 'null'
+          description: The user's household. Omitted when the user has none yet.
+          $ref: '#/components/schemas/Household'
 
     User:
       type: object
@@ -917,14 +915,13 @@ components:
     Me:
       type: object
       additionalProperties: false
-      required: [user, household]
+      required: [user]
       properties:
         user:
           $ref: '#/components/schemas/User'
         household:
-          oneOf:
-            - $ref: '#/components/schemas/Household'
-            - type: 'null'
+          description: Omitted when the user has no household.
+          $ref: '#/components/schemas/Household'
 
     SessionInfo:
       type: object
@@ -1269,7 +1266,7 @@ components:
     ScanResult:
       type: object
       additionalProperties: false
-      required: [client_event_id, status, item, product]
+      required: [client_event_id, status]
       properties:
         client_event_id:
           type: string
@@ -1277,14 +1274,13 @@ components:
         status:
           $ref: '#/components/schemas/ScanStatus'
         item:
-          description: The item after the change. For `removed` the item as it was before it was deleted.
-          oneOf:
-            - $ref: '#/components/schemas/Item'
-            - type: 'null'
+          description: >-
+            The item after the change. For `removed` the item as it was before
+            it was deleted. Omitted when no item is affected.
+          $ref: '#/components/schemas/Item'
         product:
-          oneOf:
-            - $ref: '#/components/schemas/Product'
-            - type: 'null'
+          description: Omitted for `invalid` and `duplicate`.
+          $ref: '#/components/schemas/Product'
 
     ScanBatchResponse:
       type: object
@@ -1347,23 +1343,21 @@ components:
     UndoResult:
       type: object
       additionalProperties: false
-      required: [client_event_id, item, deleted_item_id]
+      required: [client_event_id, deleted_item_id]
       properties:
         client_event_id:
           type: string
           format: uuid
         item:
-          description: The item after the undo, or null when it was deleted.
-          oneOf:
-            - $ref: '#/components/schemas/Item'
-            - type: 'null'
+          description: The item after the undo. Omitted when it was deleted.
+          $ref: '#/components/schemas/Item'
         deleted_item_id:
           type: [string, 'null']
           format: uuid
 
     ProductSource:
       type: string
-      enum: [off, none, override]
+      enum: ["off", none, override]
 
     Product:
       type: object
