@@ -17,7 +17,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    sourceSets["main"].kotlin.srcDir(layout.buildDirectory.dir("generated/openapi/src/main/kotlin"))
     testOptions.unitTests.isReturnDefaultValues = true
 }
 
@@ -53,6 +52,12 @@ tasks.named("openApiGenerate") {
     doLast { openApiOut.get().file("src/main/kotlin/at/example/einkauf/api/infrastructure/ApiClient.kt").asFile.delete() }
 }
 tasks.named("preBuild") { dependsOn("openApiGenerate") }
+// AGP 9: generated sources are registered through the Variant API (openApiGenerate runs before preBuild).
+androidComponents {
+    onVariants { variant ->
+        variant.sources.kotlin?.addStaticSourceDirectory("build/generated/openapi/src/main/kotlin")
+    }
+}
 
 dependencies {
     api(project(":core"))

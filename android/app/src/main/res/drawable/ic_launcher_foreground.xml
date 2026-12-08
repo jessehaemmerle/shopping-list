@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder launcher icon: barcode on green (replace before release, docs/SETUP.md). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M34,38h4v32h-4zM41,38h2v32h-2zM46,38h5v32h-5zM54,38h2v32h-2zM59,38h3v32h-3zM65,38h2v32h-2zM70,38h4v32h-4z" />
+</vector>

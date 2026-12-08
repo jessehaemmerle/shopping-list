@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default language: German (de-AT). English in values-en. -->
+<resources>
+    <string name="app_name">Einkauf</string>
+
+    <!-- Tabs -->
+    <string name="tab_scan">Scannen</string>
+    <string name="tab_list">Liste</string>
+    <string name="tab_history">Verlauf</string>
+    <string name="tab_settings">Einstellungen</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Was aufgebraucht ist, steht sofort auf der Liste.</string>
+    <string name="onboarding_sign_in">Anmelden</string>
+    <string name="onboarding_sign_up">Registrieren</string>
+    <string name="onboarding_switch_to_sign_up">Noch kein Konto? Registrieren</string>
+    <string name="onboarding_switch_to_sign_in">Schon ein Konto? Anmelden</string>
+    <string name="field_email">E-Mail</string>
+    <string name="field_password">Passwort</string>
+    <string name="field_password_hint">Mindestens 8 Zeichen</string>
+    <string name="field_name">Dein Name</string>
+    <string name="household_title">Haushalt</string>
+    <string name="household_intro">Lege einen Haushalt an oder tritt mit einem Einladungscode bei.</string>
+    <string name="household_name">Name des Haushalts</string>
+    <string name="household_name_default">Unser Haushalt</string>
+    <string name="household_create">Haushalt anlegen</string>
+    <string name="household_join_code">Einladungscode</string>
+    <string name="household_join">Beitreten</string>
+    <string name="household_scan_qr">QR-Code scannen</string>
+    <string name="camera_permission_title">Kamera für Barcodes</string>
+    <string name="camera_permission_text">Einkauf braucht die Kamera, um Barcodes zu lesen. Bilder werden nicht gespeichert und verlassen dein Handy nie – nur die Nummer des Barcodes wird gesendet.</string>
+    <string name="camera_permission_allow">Kamera erlauben</string>
+    <string name="camera_permission_denied">Ohne Kamera kannst du Barcodes über „EAN eintippen“ eingeben. Die Berechtigung kannst du in den Systemeinstellungen ändern.</string>
+    <string name="open_system_settings">Systemeinstellungen öffnen</string>
+
+    <!-- Scan -->
+    <string name="scan_mode_add">Hinzufügen</string>
+    <string name="scan_mode_remove">Entfernen</string>
+    <string name="scan_quantity">Menge %1$d</string>
+    <string name="scan_quantity_more">Menge erhöhen</string>
+    <string name="scan_quantity_less">Menge verringern</string>
+    <string name="scan_torch_on">Taschenlampe einschalten</string>
+    <string name="scan_torch_off">Taschenlampe ausschalten</string>
+    <string name="scan_manual">EAN eintippen</string>
+    <string name="scan_manual_hint">8 oder 13 Ziffern</string>
+    <string name="scan_manual_invalid">Diese Nummer ist kein gültiger EAN-Code.</string>
+    <string name="scan_list">Liste: %1$s</string>
+    <string name="scan_choose_list">Liste wählen</string>
+    <string name="scan_frame_hint">Barcode in den Rahmen halten</string>
+    <string name="scan_camera_unavailable">Kamera nicht verfügbar</string>
+    <string name="banner_added">%1$s · Menge %2$d</string>
+    <string name="banner_removed">%1$s entfernt</string>
+    <string name="banner_not_on_list">%1$s steht nicht auf der Liste</string>
+    <string name="banner_unknown">Unbekanntes Produkt · Menge %1$d</string>
+    <string name="banner_saved_offline">Gespeichert – wird gesendet</string>
+    <string name="banner_undo">Rückgängig</string>
+    <string name="banner_undone">Rückgängig gemacht</string>
+    <string name="banner_undo_expired">Rückgängig nicht mehr möglich</string>
+    <string name="pending_scans">%1$d Scans warten auf Verbindung</string>
+
+    <!-- List -->
+    <string name="list_empty">Die Liste ist leer. Scanne ein Produkt, das aufgebraucht ist.</string>
+    <string name="list_add">Artikel hinzufügen</string>
+    <string name="list_add_name">Artikel</string>
+    <string name="list_add_submit">Hinzufügen</string>
+    <string name="list_checked">Erledigt</string>
+    <string name="list_clear_checked">Erledigte löschen</string>
+    <string name="list_shopping_mode">Einkaufsmodus</string>
+    <string name="list_shopping_mode_exit">Einkaufsmodus beenden</string>
+    <string name="list_item_check">%1$s abhaken</string>
+    <string name="list_item_uncheck">%1$s wieder öffnen</string>
+    <string name="list_item_delete">%1$s löschen</string>
+    <string name="list_item_quantity">%1$s, Menge %2$d</string>
+    <string name="list_offline">Offline – Änderungen werden später gesendet</string>
+    <string name="list_unknown_products">Unbekannte Produkte benennen</string>
+    <string name="list_delete_needs_network">Zum Löschen wird eine Verbindung gebraucht.</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="action_close">Schließen</string>
+
+    <!-- Categories (shop order, SPEC §4) -->
+    <string name="category_obst_gemuese">Obst &amp; Gemüse</string>
+    <string name="category_brot_backwaren">Brot &amp; Backwaren</string>
+    <string name="category_milchprodukte">Milchprodukte</string>
+    <string name="category_fleisch_fisch">Fleisch &amp; Fisch</string>
+    <string name="category_tiefkuehl">Tiefkühl</string>
+    <string name="category_vorrat">Vorrat</string>
+    <string name="category_getraenke">Getränke</string>
+    <string name="category_suesses_snacks">Süßes &amp; Snacks</string>
+    <string name="category_drogerie">Drogerie</string>
+    <string name="category_sonstiges">Sonstiges</string>
+
+    <!-- Unknown products -->
+    <string name="unknown_title">Unbekannte Produkte</string>
+    <string name="unknown_empty">Keine unbekannten Produkte.</string>
+    <string name="unknown_name_hint">Name für %1$s</string>
+    <string name="unknown_instore">Eigenmarke / Waage</string>
+
+    <!-- History -->
+    <string name="history_empty">Noch keine Scans.</string>
+    <string name="history_status_added">hinzugefügt</string>
+    <string name="history_status_incremented">Menge erhöht</string>
+    <string name="history_status_removed">entfernt</string>
+    <string name="history_status_decremented">Menge verringert</string>
+    <string name="history_status_not_on_list">nicht auf der Liste</string>
+    <string name="history_status_invalid">ungültig</string>
+    <string name="history_status_duplicate">doppelt</string>
+    <string name="history_undone">rückgängig gemacht</string>
+    <string name="history_entry">%1$s · %2$s · %3$s</string>
+
+    <!-- Settings -->
+    <string name="settings_household">Haushalt</string>
+    <string name="settings_members">Mitglieder</string>
+    <string name="settings_owner">Verwaltung</string>
+    <string name="settings_invite">Mitglied einladen</string>
+    <string name="settings_invite_text">Code %1$s, gültig bis %2$s</string>
+    <string name="settings_invite_share">Link teilen</string>
+    <string name="settings_invite_qr">QR-Code zum Beitreten</string>
+    <string name="settings_lists">Listen</string>
+    <string name="settings_list_new">Neue Liste</string>
+    <string name="settings_list_default">Standardliste</string>
+    <string name="settings_list_make_default">Als Standard setzen</string>
+    <string name="settings_sessions">Geräte</string>
+    <string name="settings_session_current">Dieses Gerät</string>
+    <string name="settings_session_revoke">Abmelden</string>
+    <string name="settings_data_source">Datenquelle</string>
+    <string name="settings_data_source_text">Produktdaten von Open Food Facts (openfoodfacts.org), verfügbar unter der Open Database License (ODbL).</string>
+    <string name="settings_privacy">Datenschutzerklärung</string>
+    <string name="settings_sign_out">Abmelden</string>
+    <string name="settings_leave">Haushalt verlassen</string>
+    <string name="settings_leave_confirm">Haushalt wirklich verlassen? Als letztes Mitglied wird der Haushalt mit allen Listen gelöscht.</string>
+    <string name="settings_delete_account">Konto löschen</string>
+    <string name="settings_delete_account_confirm">Konto und alle persönlichen Daten jetzt endgültig löschen?</string>
+
+    <!-- Errors -->
+    <string name="error_network">Keine Verbindung zum Server.</string>
+    <string name="error_invalid_credentials">E-Mail oder Passwort ist falsch.</string>
+    <string name="error_email_taken">Für diese E-Mail gibt es schon ein Konto.</string>
+    <string name="error_invalid_input">Bitte Eingaben prüfen.</string>
+    <string name="error_invite">Der Einladungscode ist ungültig oder abgelaufen.</string>
+    <string name="error_rate_limited">Zu viele Versuche. Bitte kurz warten.</string>
+    <string name="error_generic">Etwas ist schiefgelaufen.</string>
+    <string name="signed_out">Du wurdest abgemeldet.</string>
+
+    <!-- Push (loc keys from the backend, SPEC §5.5) -->
+    <string name="push_channel">Neue Artikel</string>
+    <string name="push_title">Einkaufsliste</string>
+    <string name="push_new_item">Neu auf der Liste: %1$s</string>
+    <string name="push_new_items">%1$s neue Artikel: %2$s</string>
+
+    <!-- Widget / shortcut -->
+    <string name="widget_open_items">%1$d offen</string>
+    <string name="widget_scan">Scannen</string>
+    <string name="widget_description">Offene Artikel und Scan-Knopf</string>
+    <string name="shortcut_scan_short">Scannen</string>
+    <string name="shortcut_scan_long">Barcode scannen</string>
+</resources>

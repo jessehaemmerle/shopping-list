@@ -61,6 +61,12 @@ class SyncEngine(
 
     suspend fun pull(listId: String): SyncOutcome = mutex.withLock { pullLocked(listId) }
 
+    /**
+     * Removes a scan that was not sent yet. Waits for a running send, so a
+     * scan that is already on its way is never reported as locally undone.
+     */
+    suspend fun cancelPending(clientEventId: String): Boolean = mutex.withLock { scans.removeIfPending(clientEventId) }
+
     private suspend fun flushScansLocked(): SyncOutcome {
         val pending = scans.all()
         for (batch in ScanBatching.batches(pending)) {

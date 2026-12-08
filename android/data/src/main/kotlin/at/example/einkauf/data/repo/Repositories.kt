@@ -273,9 +273,15 @@ class ScanRepository(
     val pendingCount: Flow<Int> = scans.count()
 
     /** Queues a normalized EAN (SPEC §7: always `pending_scans` first) and starts sending. */
-    suspend fun submit(ean: String, add: Boolean, quantity: Int, listId: String?): LocalScan {
+    suspend fun submit(
+        ean: String,
+        add: Boolean,
+        quantity: Int,
+        listId: String?,
+        clientEventId: String = UUID.randomUUID().toString(),
+    ): LocalScan {
         val scan = PendingScan(
-            clientEventId = UUID.randomUUID().toString(),
+            clientEventId = clientEventId,
             ean = ean,
             mode = if (add) "add" else "remove",
             quantity = quantity.coerceIn(1, 99),
@@ -288,7 +294,7 @@ class ScanRepository(
     }
 
     suspend fun undo(clientEventId: String): UndoOutcome {
-        if (scans.removeIfPending(clientEventId)) return UndoOutcome.Undone
+        if (engine.cancelPending(clientEventId)) return UndoOutcome.Undone
         val r = api.scans.undoScan(UUID.fromString(clientEventId))
         return when {
             r.isSuccessful -> UndoOutcome.Undone
@@ -318,8 +324,13 @@ class ProductRepository(private val api: ApiFactory, private val products: Produ
 class PushRepository(private val api: ApiFactory, private val session: SessionStore) {
     /** Registers the FCM token; called on start and whenever FCM rotates it. */
     suspend fun register(token: String) {
+        session.setPushToken(token)
         if (session.token() == null) return
         api.push.registerPushToken(PushTokenRequest(PushTokenRequest.Platform.FCM, token)).bodyOrThrow(api)
-        session.setPushToken(token)
+    }
+
+    /** Server-side push tokens belong to a session; a new sign-in needs the device token again. */
+    suspend fun registerStored() {
+        session.pushToken()?.let { register(it) }
     }
 }

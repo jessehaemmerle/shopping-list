@@ -98,10 +98,14 @@ class SessionStore(
 
     suspend fun setPushToken(token: String?) = store.edit { if (token != null) it[PUSH_TOKEN] = token else it.remove(PUSH_TOKEN) }
 
-    /** Signs out locally: token, user data, cursors. */
+    /** Signs out locally: token, user data, cursors. The FCM device token is kept (it belongs to the device). */
     suspend fun clear() {
         _token.value = null
-        store.edit { it.clear() }
+        store.edit {
+            val push = it[PUSH_TOKEN]
+            it.clear()
+            if (push != null) it[PUSH_TOKEN] = push
+        }
     }
 
     override suspend fun get(listId: String): String? = store.data.first()[stringPreferencesKey(CURSOR_PREFIX + listId)]
