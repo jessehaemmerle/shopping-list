@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Capabilities only. Signing identities and profiles are not in the repo (docs/SETUP.md). -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:einkauf.example.at</string>
+	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.at.example.einkauf</string>
+	</array>
+</dict>
+</plist>
