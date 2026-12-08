@@ -1,0 +1,123 @@
+# Entscheidungen
+
+Neue Entscheidungen werden unten angehängt (Datum, Entscheidung, Begründung).
+Punkte mit **→ Freigabe nötig** weichen von CLAUDE.md/SPEC.md ab oder
+füllen eine Lücke, die laut CLAUDE.md eigentlich vorher geklärt werden
+soll. Die Umsetzung lief ohne Rückfragen; diese Punkte bitte bestätigen
+oder ändern.
+
+## 2026-12-08 — Platzhalter aus SPEC §11 → Freigabe nötig
+
+- App-Name „Einkauf“, Bundle-/Application-ID `at.example.einkauf`
+  (Widget: `at.example.einkauf.widget`, App Group `group.at.example.einkauf`).
+- Kontakt im `OFF_USER_AGENT`: `kontakt@example.at`.
+- Domain `einkauf.example.at` (Einladungslinks, Universal/App Links, Release-API-URL).
+- Hosting: offen. Das Backend läuft als Docker-Image (`backend/Dockerfile`) auf jedem EU-Host.
+
+Begründung: SPEC §11 nennt diese Werte als Platzhalter. Alle Stellen sind
+zentral (Gradle-Properties, `scripts/gen-xcodeproj.py`, `.env.example`).
+
+## 2026-12-08 — iOS: Mindestversion 16 vs. `@Observable` und SwiftData → Freigabe nötig
+
+CLAUDE.md legt iOS 16 fest, verlangt aber `@Observable` und SPEC §7 SwiftData –
+beides gibt es erst ab iOS 17. Umgesetzt:
+
+- ViewModels mit `ObservableObject`/`@Published` (iOS 13+), sonst wie verlangt
+  MVVM mit async/await.
+- Offline-Speicher: die vier Tabellen aus SPEC §7 (`pending_scans`,
+  `pending_item_changes`, `cached_items`, `cached_products`) als JSON-Datei
+  hinter einem `actor LocalStore` (Dateischutz „bis zur ersten Entsperrung“).
+
+Alternative: Mindestversion auf iOS 17 anheben, dann `@Observable` und
+SwiftData. Der Umbau betrifft nur ViewModels und `LocalStore`.
+
+## 2026-12-08 — Android: zusätzliche Abhängigkeit ZXing (`com.google.zxing:core`) → Freigabe nötig
+
+Für den Einladungs-QR-Code (SPEC §7 „Einladung (Link + QR)“) braucht Android
+einen QR-Generator; ML Kit kann nur lesen. ZXing core (Apache-2.0, ohne
+Android-Abhängigkeiten) ist in `gradle/libs.versions.toml` eingetragen.
+iOS nutzt `CIFilter.qrCodeGenerator()` aus dem System.
+Ohne Freigabe: Einladung nur als Link/Code teilen und den QR-Code entfernen.
+
+## 2026-12-08 — Backend: Test-Werkzeuge
+
+Nur als devDependencies: `ajv` + `ajv-formats` + `yaml` (Antworten in Tests
+gegen `openapi.yaml` validieren, SPEC §9), `tsx` (Migrationsskript),
+`msw` (Open Food Facts gemockt, SPEC §9). Keine Laufzeit-Abhängigkeiten außerhalb SPEC.
+
+## 2026-12-08 — Backend: Auth-Details
+
+- Better Auth speichert Session-Tokens nur als SHA-256-Hash (`lib/hash.ts`);
+  ein Datenbank-Leak gibt keine gültigen Bearer-Tokens preis.
+- Passwort-Hash in `accounts` (Better-Auth-Standard), Mindestlänge 8.
+- Zusätzliche Tabellen über §4 hinaus: Better-Auth-Tabellen (`accounts`,
+  `verifications`), `deleted_list_items` (Tombstones für Delta-Sync),
+  `product_refresh_jobs` (OFF-Wiederholungen), `pending_push_items` und
+  `push_dispatch_state` (Push-Bündelung §5.5).
+
+## 2026-12-08 — Backend: Fachregeln, wo SPEC Details offenlässt
+
+- Delta-Cursor `v1.<xmin>.<ms>` (PostgreSQL-Transaktions-ID, robust gegen Uhrzeit-Sprünge);
+  unbekannte/zu alte Cursor → `reset: true` mit vollständiger Liste.
+- Ein Scan mit bekannter `client_event_id` liefert das gespeicherte Ergebnis
+  bzw. `duplicate`; es wird nie doppelt gezählt.
+- Rückgängig über die `client_event_id` (die App kennt nur diese).
+- Ohne `list_id` geht ein Scan auf die Standardliste, sonst auf die erste Liste.
+- Unbekannte Produkte: `needs_name = true` am Artikel, Name = EAN bis zur Benennung.
+- Rate Limits pro Instanz im Speicher: Scans 60/min, Login 10/min, Beitreten 10/min.
+- `TRUST_PROXY` (Standard `false`): nur hinter einem Reverse Proxy auf `true`,
+  sonst könnten Clients ihre IP für die Rate Limits fälschen.
+
+## 2026-12-08 — Löschen von Artikeln nur online
+
+Abhaken, Menge und Name funktionieren offline (Warteschlange
+`pending_item_changes`). Löschen braucht eine Verbindung; offline zeigen
+beide Apps „Zum Löschen wird eine Verbindung gebraucht.“ Begründung: SPEC §7
+nennt keine Lösch-Warteschlange, und Löschen ist anders als Abhaken nicht
+konfliktfrei zusammenführbar.
+
+## 2026-12-08 — Android: FCM optional im Build
+
+`google-services.json` wird nie eingecheckt (CLAUDE.md). Das Google-Services-
+Plugin wird nur angewendet, wenn die Datei existiert; ohne sie baut die App
+ohne Push (CI). Anleitung in `docs/SETUP.md`.
+
+## 2026-12-08 — Vertrag: optionale Referenzen werden weggelassen statt `null`
+
+`oneOf: [$ref, {type: null}]` (z. B. `ScanResult.item`, `AuthResponse.household`)
+unterstützt swift-openapi-generator nicht: alle Teilschemata müssen unterstützt
+sein, `null` ist es nicht, das Feld wäre im iOS-Client verschwunden. Diese
+Felder sind jetzt optional und fehlen in der Antwort, wenn es keinen Wert gibt
+(`omitNull` in `backend/src/lib/http.ts`). Felder mit `type: [string, 'null']`
+bleiben unverändert (werden von beiden Generatoren unterstützt).
+
+## 2026-12-08 — Vertrag: Enum-Wert `"off"` in Anführungszeichen
+
+YAML-1.1-Parser (u. a. im Kotlin-Generator) lesen ein unquotiertes `off` als
+`false`; der Android-Client hätte jedes Produkt aus Open Food Facts nicht
+lesen können. Regressionstest: `ContractDecodingTest` (Android).
+
+## 2026-12-08 — iOS: Struktur
+
+- Pakete: `EinkaufCore` (EAN- und Sync-Regeln, keine Abhängigkeiten),
+  `APIClient` (generierter Client, Middleware), `EinkaufData` (Offline-Speicher,
+  Sync-Engine, Live-Events, Repositories). Core und Data laufen auch unter
+  Linux (`swift test`, CI-Job `ios-packages`).
+- Die App spricht mit dem Backend über das Protokoll `RemoteAPI`;
+  `GeneratedRemoteAPI` setzt es mit dem generierten Client um. Enum-Werte
+  werden über `rawValue` abgebildet, damit nur der Vertrag, nicht die
+  generierten Case-Namen, maßgeblich ist.
+- `Einkauf.xcodeproj` wird von `scripts/gen-xcodeproj.py` erzeugt (Xcode-16-
+  Format mit synchronisierten Ordnern); neue Dateien brauchen keinen Eintrag.
+- Dependency Injection von Hand (`AppEnvironment`), weil iOS außer dem
+  OpenAPI-Generator keine Pakete verwenden darf.
+
+## 2026-12-08 — Android: Prüfung ohne Android SDK
+
+Auf der Entwicklungsmaschine waren die Android-SDK-Lizenzen nicht akzeptiert,
+ein AGP-Build war deshalb nicht möglich. Geprüft wurde mit einem separaten
+Gradle-Harness außerhalb des Repos (Kotlin/JVM, Android-Klassen aus
+Robolectrics `android-all` nur zum Kompilieren): Module `core`, `data`,
+App-ViewModels und die komplette App inklusive Instrumentation-Tests
+kompilieren, alle JVM-Tests laufen. Lint, KSP (Room/Hilt) und
+Instrumentation-Tests laufen erst in CI bzw. lokal mit SDK.

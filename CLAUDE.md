@@ -39,11 +39,18 @@ pnpm lint && pnpm typecheck
 pnpm openapi:lint          # Redocly-Lint auf openapi/openapi.yaml
 
 # iOS (nur auf macOS mit Xcode)
-cd ios && xcodebuild -scheme Einkauf -destination 'platform=iOS Simulator,name=iPhone 16' test
+cd ios && xcodebuild -scheme Einkauf -destination 'platform=iOS Simulator,name=iPhone 16' -skipPackagePluginValidation test
+swift test --package-path ios/Packages/EinkaufCore   # auch unter Linux
+swift test --package-path ios/Packages/EinkaufData   # auch unter Linux
+python3 scripts/gen-xcodeproj.py                     # Xcode-Projekt neu erzeugen (Targets/Settings)
 
 # Android
 cd android && ./gradlew lintDebug testDebugUnitTest
 cd android && ./gradlew connectedDebugAndroidTest   # braucht Emulator
+cd android && ./gradlew :data:test -Deinkauf.liveUrl=http://127.0.0.1:3000   # zusätzlich gegen laufendes Backend
+
+# Clients aus openapi/openapi.yaml neu erzeugen
+scripts/gen-clients.sh
 ```
 
 Gibt es einen Befehl noch nicht, lege ihn in der jeweiligen Phase an und ergänze ihn hier.
