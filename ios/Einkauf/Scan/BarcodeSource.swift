@@ -64,7 +64,7 @@ private struct DataScannerView: UIViewControllerRepresentable {
             recognizedDataTypes: [.barcode(symbologies: symbologies)],
             qualityLevel: .balanced,
             recognizesMultipleItems: false,
-            isHighFrameRateTrackingEnabled: false,
+            isHighFrameRateTrackingEnabled: true,
             isPinchToZoomEnabled: true,
             isGuidanceEnabled: false,
             isHighlightingEnabled: true

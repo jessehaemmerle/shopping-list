@@ -17,6 +17,6 @@ struct ScanIntent: AppIntent {
 
 struct EinkaufShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: ScanIntent(), phrases: ["\(.applicationName) scannen", "Scan with \(.applicationName)"])
+        AppShortcut(intent: ScanIntent(), phrases: ["In \(.applicationName) scannen", "\(.applicationName) scannen", "Scan with \(.applicationName)"])
     }
 }

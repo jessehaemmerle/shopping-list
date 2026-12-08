@@ -42,11 +42,6 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Einkauf braucht die Kamera, um Barcodes zu lesen. Bilder werden nicht gespeichert und verlassen dein Handy nie – nur die Nummer des Barcodes wird gesendet.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>

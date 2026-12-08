@@ -29,8 +29,27 @@ struct OpenItemsProvider: TimelineProvider {
 
 struct OpenItemsView: View {
     let entry: OpenItemsEntry
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
+        if family == .accessoryCircular {
+            // Lock screen: one tap opens the scanner (SPEC §10 Phase 6).
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: "barcode.viewfinder").font(.title3)
+                    Text("\(entry.openCount)").font(.caption2.bold())
+                }
+            }
+            .widgetURL(URL(string: "einkauf://scan"))
+            .accessibilityLabel(Text("widget_scan"))
+            .modifier(WidgetBackground(padded: false))
+        } else {
+            home
+        }
+    }
+
+    private var home: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("app_name").font(.caption).foregroundStyle(.secondary)
             Text("widget_open_items \(entry.openCount)")
@@ -54,11 +73,15 @@ struct OpenItemsView: View {
 
 /// iOS 17 requires a container background; iOS 16 uses padding.
 private struct WidgetBackground: ViewModifier {
+    var padded = true
+
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
             content.containerBackground(.fill.tertiary, for: .widget)
-        } else {
+        } else if padded {
             content.padding()
+        } else {
+            content
         }
     }
 }
@@ -71,6 +94,6 @@ struct OpenItemsWidget: Widget {
         }
         .configurationDisplayName(Text("app_name"))
         .description(Text("widget_description"))
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .accessoryCircular])
     }
 }
