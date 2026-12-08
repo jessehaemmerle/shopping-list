@@ -69,8 +69,10 @@ export const scanBatchBody = z.strictObject({
 
 export const productOverrideBody = z.strictObject({ name: trimmed(1, 200), category: category.optional() });
 
-export const pushTokenBody = z.strictObject({ platform: z.enum(["apns", "fcm"]), token: z.string().min(8).max(4096) });
-export const deletePushTokenBody = z.strictObject({ token: z.string().min(8).max(4096) });
+/** APNs tokens are hex, FCM tokens use [A-Za-z0-9_:-] (openapi.yaml `PushTokenRequest.token`). */
+const pushToken = z.string().min(8).max(4096).regex(/^[A-Za-z0-9_:-]+$/);
+export const pushTokenBody = z.strictObject({ platform: z.enum(["apns", "fcm"]), token: pushToken });
+export const deletePushTokenBody = z.strictObject({ token: pushToken });
 
 export const idParams = z.object({ id: z.uuid() });
 export const eanParams = z.object({ ean: z.string().regex(/^[0-9]{6,14}$/) });

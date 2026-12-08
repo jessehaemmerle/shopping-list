@@ -121,3 +121,39 @@ Robolectrics `android-all` nur zum Kompilieren): Module `core`, `data`,
 App-ViewModels und die komplette App inklusive Instrumentation-Tests
 kompilieren, alle JVM-Tests laufen. Lint, KSP (Room/Hilt) und
 Instrumentation-Tests laufen erst in CI bzw. lokal mit SDK.
+
+## 2026-12-08 — Sicherheits-Review: umgesetzt
+
+- **Client-IP**: nur mit `TRUST_PROXY=true`, und dann der **rechteste** Eintrag
+  aus `X-Forwarded-For` (vom eigenen Proxy angehängt; linke Einträge kann der
+  Client fälschen), sonst `X-Real-IP`. Ohne bekannte IP teilen sich alle Anfragen
+  einen großzügigen Topf (300/min), damit niemand alle Logins sperren kann.
+  Produktion mit `TRUST_PROXY=false` loggt beim Start eine Warnung.
+- **Login**: zusätzlich höchstens 5 Fehlversuche pro E-Mail-Adresse in 15 Minuten
+  (unabhängig von der IP; erfolgreiche Anmeldungen zählen nicht).
+- **Rate Limiter**: Speicher begrenzt (Aufräumen höchstens einmal pro Sekunde,
+  harte Obergrenze 50 000 Schlüssel).
+- **Scans**: 60 **Anfragen**/min pro Nutzer, nicht Events – sonst käme eine
+  Offline-Warteschlange mit 100 Events nie durch (Vertrag präzisiert).
+- **Open Food Facts**: instanzweit höchstens 80 Abrufe/min (OFF erlaubt 100);
+  darüber Platzhalter + Hintergrund-Wiederholung. `GET /v1/products/{ean}`
+  120/min pro Nutzer.
+- **SSE**: Sitzung und Mitgliedschaft werden bei jedem Ping (20 s) geprüft, der
+  Stream endet nach Abmelden/Austritt; höchstens 3 Streams pro Sitzung.
+- **Request-Body**: wird gestreamt gelesen und bei 256 KB abgebrochen (auch ohne
+  `Content-Length`).
+- **Push-Token**: Format `^[A-Za-z0-9_:-]+$` im Vertrag und in zod.
+- **iOS**: Ein Token aus einer früheren Installation (Keychain überlebt das
+  Löschen der App) wird beim ersten Start entfernt; Keychain-Fehler werden geloggt.
+- **Docker**: Code im Image gehört root und ist für den App-Nutzer nur lesbar.
+- **CI**: `pnpm audit --prod --audit-level=high`.
+
+## 2026-12-08 — Sicherheits-Review: bewusst offen (V1)
+
+- Einladungscodes können nicht widerrufen oder neu erzeugt werden; sie laufen
+  nach 7 Tagen ab. (Später: „Code neu erzeugen“ für Owner.)
+- Registrierung verrät, ob eine E-Mail existiert (`409 email_taken`). Ohne
+  E-Mail-Bestätigung nicht vermeidbar; Rate Limits bremsen das Abfragen.
+- Web-Fallback: Cookie ohne `__Host-`-Präfix, CSP ohne Nonces.
+- Scan-Verlauf eines ausgetretenen Mitglieds bleibt bis zur 90-Tage-Löschung im
+  Haushalt sichtbar.

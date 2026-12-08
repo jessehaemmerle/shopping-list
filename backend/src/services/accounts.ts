@@ -5,6 +5,7 @@ import { getDb } from "../db/client";
 import { households, pushTokens, sessions, users } from "../db/schema";
 import { ApiError, notFound } from "../lib/errors";
 import { hashToken } from "../lib/hash";
+import { loginFailureLimiter } from "../lib/rate-limit";
 import { iso } from "./dto";
 import { loadHousehold, removeMembership, type HouseholdDto } from "./households";
 import { sql } from "drizzle-orm";
@@ -75,11 +76,19 @@ export async function signIn(
   client: ClientInfo,
 ): Promise<AuthResult> {
   const email = input.email.trim().toLowerCase();
+  // Failed attempts per address, independent of the client IP (credential stuffing via many IPs).
+  const failureKey = `email:${email}`;
+  loginFailureLimiter.check(failureKey);
   let result: { token: string; user: { id: string; email: string; name: string } };
   try {
     result = await getAuth().api.signInEmail({ body: { email, password: input.password }, headers: authHeaders(client) });
   } catch (err) {
-    mapAuthError(err);
+    try {
+      mapAuthError(err);
+    } catch (mapped) {
+      if (mapped instanceof ApiError && mapped.status === 401) loginFailureLimiter.consume(failureKey);
+      throw mapped;
+    }
   }
   await finishSession(result.token, input.platform, input.device_name, client);
   return {

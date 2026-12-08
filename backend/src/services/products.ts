@@ -3,6 +3,7 @@ import type { DbOrTx } from "../db/client";
 import { getDb } from "../db/client";
 import { listItems, productOverrides, productRefreshJobs, products, shoppingLists, type Category, type ProductRow } from "../db/schema";
 import { badRequest } from "../lib/errors";
+import { offLimiter } from "../lib/rate-limit";
 import type { HouseholdContext } from "../auth/session";
 import { normalizeBarcode } from "./barcode";
 import { categoryFromOff } from "./categories";
@@ -107,6 +108,11 @@ export async function lookupProduct(ean: string, now = new Date()): Promise<Prod
   const [pending] = await db.select({ ean: productRefreshJobs.ean }).from(productRefreshJobs).where(eq(productRefreshJobs.ean, ean)).limit(1);
   if (pending) return cached ?? null;
 
+  // Instance-wide OFF budget: when exhausted, answer from cache and retry in the background.
+  if (!offLimiter.tryConsume("off", 1, now.getTime())) {
+    await enqueueRefresh(db, ean, now);
+    return cached ?? null;
+  }
   const lookup = await fetchOffProduct(ean);
   const stored = await storeLookup(db, ean, lookup, now);
   if (stored) return stored;
@@ -184,6 +190,8 @@ export async function processRefreshJobs(now = new Date(), batch = 10): Promise<
     .limit(batch);
   let processed = 0;
   for (const job of due) {
+    // Leave the rest for the next run when the OFF budget is used up.
+    if (!offLimiter.tryConsume("off")) break;
     // Claim the job: only one instance continues (moves next_attempt_at forward).
     const claimed = await db
       .update(productRefreshJobs)

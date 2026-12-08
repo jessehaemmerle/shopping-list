@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireHousehold } from "../auth/session";
 import { ApiError } from "../lib/errors";
-import { env } from "../lib/env";
-import { loginLimiter } from "../lib/rate-limit";
+import { clientIp } from "../lib/http";
+import { consumeLoginAttempt } from "../lib/rate-limit";
 import { signIn, signOut } from "../services/accounts";
 import { updateItem } from "../services/items";
 import { clearSessionCookie, setSessionCookie, webSession } from "./session";
@@ -18,10 +18,9 @@ const signInForm = z.object({ email: z.email().max(254), password: z.string().mi
 
 export async function signInAction(_prev: SignInState, form: FormData): Promise<SignInState> {
   const h = await headers();
-  const ip = env().TRUST_PROXY ? (h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "direct") : "direct";
   const email = String(form.get("email") ?? "").slice(0, 254);
   try {
-    loginLimiter.consume(`ip:${ip}`);
+    consumeLoginAttempt(clientIp(h));
   } catch {
     return { error: "rate_limited", email };
   }
@@ -31,6 +30,7 @@ export async function signInAction(_prev: SignInState, form: FormData): Promise<
     const result = await signIn({ ...parsed.data, platform: "web", device_name: "Browser" }, { userAgent: h.get("user-agent") });
     await setSessionCookie(result.token);
   } catch (err) {
+    if (err instanceof ApiError && err.status === 429) return { error: "rate_limited", email };
     if (err instanceof ApiError && (err.status === 401 || err.status === 400)) return { error: "credentials", email };
     throw err;
   }

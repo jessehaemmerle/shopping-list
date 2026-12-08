@@ -66,12 +66,11 @@ export function authed(handler: AuthedHandler): Handler {
 
 const MAX_BODY_BYTES = 256 * 1024;
 
-/** Reads and validates a JSON body with zod. */
+/** Reads and validates a JSON body with zod. The body is read with a byte cap. */
 export async function parseBody<T>(req: Request, schema: ZodType<T>): Promise<T> {
   const length = Number(req.headers.get("content-length") ?? "0");
   if (length > MAX_BODY_BYTES) throw new ApiError(413, "payload_too_large", "Request body too large");
-  const text = await req.text();
-  if (text.length > MAX_BODY_BYTES) throw new ApiError(413, "payload_too_large", "Request body too large");
+  const text = await readCapped(req, MAX_BODY_BYTES);
   let data: unknown;
   try {
     data = text.length ? JSON.parse(text) : undefined;
@@ -79,6 +78,31 @@ export async function parseBody<T>(req: Request, schema: ZodType<T>): Promise<T>
     throw new ApiError(400, "invalid_json", "Body is not valid JSON");
   }
   return schema.parse(data);
+}
+
+/** Reads the body as UTF-8 and aborts as soon as it exceeds `max` bytes (chunked uploads have no length). */
+async function readCapped(req: Request, max: number): Promise<string> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      throw new ApiError(413, "payload_too_large", "Request body too large");
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    all.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
 }
 
 export function parseQuery<T>(req: Request, schema: ZodType<T>): T {
@@ -93,13 +117,16 @@ export function parseParams<T>(params: Record<string, string>, schema: ZodType<T
   return result.data;
 }
 
-/** Client IP for rate limiting. Proxy headers are only trusted with TRUST_PROXY=true. */
-export function clientIp(req: Request): string {
-  if (env().TRUST_PROXY) {
-    const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    if (forwarded) return forwarded;
-    const real = req.headers.get("x-real-ip");
-    if (real) return real;
-  }
-  return "direct";
+/**
+ * Client IP for rate limiting, or `null` when unknown. Proxy headers are only
+ * trusted with TRUST_PROXY=true. The rightmost X-Forwarded-For entry is the
+ * one our own reverse proxy appended; entries to its left come from the
+ * client and can be forged.
+ */
+export function clientIp(headers: Headers): string | null {
+  if (!env().TRUST_PROXY) return null;
+  const forwarded = headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean).at(-1);
+  if (forwarded) return forwarded.slice(0, 64);
+  const real = headers.get("x-real-ip")?.trim();
+  return real ? real.slice(0, 64) : null;
 }

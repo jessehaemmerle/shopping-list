@@ -532,7 +532,9 @@ paths:
         Up to 100 events per request, processed in order. Retrying an event
         with a known `client_event_id` returns the stored result unchanged.
         `duplicate` is returned when the `client_event_id` was already used by
-        another user. Rate limited to 60 events per minute per user.
+        another user. Rate limited to 60 requests per minute per user (a
+        request counts once, however many events it carries, so an offline
+        queue of up to 100 events can always be sent in one go).
       requestBody:
         required: true
         content:
@@ -645,6 +647,8 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /v1/products/{ean}/override:
     put:
@@ -689,7 +693,10 @@ paths:
 
         A comment line (`: ping`) is sent every 20 seconds. After a reconnect
         clients run a delta sync with their last cursor. While a device holds
-        an open stream it receives no push notifications.
+        an open stream it receives no push notifications. The server closes
+        the stream when the session ends or the user leaves the household
+        (checked with every ping), and allows at most 3 open streams per
+        session (429 beyond that).
       responses:
         '200':
           description: Event stream
@@ -701,6 +708,8 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /v1/push-tokens:
     put:
@@ -1432,6 +1441,8 @@ components:
           type: string
           minLength: 8
           maxLength: 4096
+          pattern: '^[A-Za-z0-9_:\-]+$'
+          description: APNs device token (hex) or FCM registration token.
 
     DeletePushTokenRequest:
       type: object
@@ -1442,6 +1453,8 @@ components:
           type: string
           minLength: 8
           maxLength: 4096
+          pattern: '^[A-Za-z0-9_:\-]+$'
+          description: APNs device token (hex) or FCM registration token.
 
     SseItemUpserted:
       type: object

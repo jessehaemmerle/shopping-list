@@ -12,15 +12,13 @@ process.env.JOBS_ENABLED = "false";
 const { resetDatabase } = await import("./db");
 const { closeDb } = await import("../src/db/client");
 const { stopListening } = await import("../src/services/events");
-const { loginLimiter, scanLimiter, joinLimiter } = await import("../src/lib/rate-limit");
+const { resetAllLimiters } = await import("../src/lib/rate-limit");
 
 beforeAll(() => offServer.listen({ onUnhandledFrame: "error" }));
 beforeEach(async () => {
   await resetDatabase();
   offRequests.length = 0;
-  loginLimiter.reset();
-  scanLimiter.reset();
-  joinLimiter.reset();
+  resetAllLimiters();
 });
 afterEach(() => offServer.resetHandlers());
 afterAll(async () => {

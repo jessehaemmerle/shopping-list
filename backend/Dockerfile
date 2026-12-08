@@ -25,11 +25,13 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup -S app && adduser -S app -G app
-COPY --from=build --chown=app:app /app/.next/standalone ./
-COPY --from=build --chown=app:app /app/.next/static ./.next/static
-COPY --from=build --chown=app:app /app/drizzle ./drizzle
-COPY --from=migrate-deps --chown=app:app /migrate/node_modules ./migrate/node_modules
-COPY --chown=app:app docker/migrate.mjs docker/entrypoint.sh ./migrate/
+# Code is owned by root and read-only for the app user; only the Next.js cache is writable.
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/drizzle ./drizzle
+COPY --from=migrate-deps /migrate/node_modules ./migrate/node_modules
+COPY docker/migrate.mjs docker/entrypoint.sh ./migrate/
+RUN mkdir -p .next/cache && chown app:app .next/cache
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:3000/v1/health || exit 1
