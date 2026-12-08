@@ -102,6 +102,74 @@ public actor LocalStore {
         commit()
     }
 
+    /// Removes the first `count` queued changes of an item (the ones a flush
+    /// sent). Later changes were appended behind them and stay queued.
+    public func removeChanges(for itemId: String, first count: Int) {
+        var left = count
+        tables.pendingItemChanges.removeAll { change in
+            guard left > 0, change.itemId == itemId else { return false }
+            left -= 1
+            return true
+        }
+        commit()
+    }
+
+    /// Moves the remaining changes of an item onto the server version just received.
+    public func rebaseChanges(for itemId: String, version: Int) {
+        for i in tables.pendingItemChanges.indices where tables.pendingItemChanges[i].itemId == itemId {
+            tables.pendingItemChanges[i].baseVersion = version
+        }
+        commit()
+    }
+
+    /// Optimistic edit in one step: reads the current row (not a stale UI
+    /// copy), applies the edited fields and queues one change. Returns false
+    /// when nothing changed or the item is unknown.
+    public func applyLocal(itemId: String, status: ItemStatus?, quantity: Int?, name: String?, changedAt: Double) -> Bool {
+        guard var item = tables.cachedItems[itemId] else { return false }
+        let st = status.flatMap { $0 == item.status ? nil : $0 }
+        let q = quantity.flatMap { $0 == item.quantity ? nil : $0 }
+        let n = name.flatMap { $0.isEmpty || $0 == item.name ? nil : $0 }
+        guard st != nil || q != nil || n != nil else { return false }
+        if let st { item.status = st }
+        if let q { item.quantity = q }
+        if let n {
+            item.name = n
+            item.needsName = false
+        }
+        tables.cachedItems[itemId] = item
+        tables.pendingItemChanges.append(ItemChange(itemId: itemId, baseVersion: item.version, status: st, quantity: q, name: n, changedAt: changedAt))
+        commit()
+        return true
+    }
+
+    /// Writes server state and re-applies changes still queued for those
+    /// items, so a sync answer or live event never reverts an unsent tap.
+    public func upsertKeepingLocal(_ items: [CachedItem]) {
+        guard !items.isEmpty else { return }
+        for item in items { tables.cachedItems[item.id] = item }
+        reapplyPending(Set(items.map(\.id)))
+        commit()
+    }
+
+    /// Re-applies queued changes (all items when `ids` is nil).
+    public func reapplyPendingChanges(_ ids: Set<String>? = nil) {
+        reapplyPending(ids)
+        commit()
+    }
+
+    private func reapplyPending(_ ids: Set<String>?) {
+        let pending = tables.pendingItemChanges.filter { ids == nil || ids!.contains($0.itemId) }
+        for change in ItemSync.coalesce(pending) {
+            guard var cached = tables.cachedItems[change.itemId] else { continue }
+            let applied = ItemSync.applyLocally(cached.state, change)
+            cached.status = applied.status
+            cached.quantity = applied.quantity
+            cached.name = applied.name
+            tables.cachedItems[change.itemId] = cached
+        }
+    }
+
     // MARK: cached_items
 
     public func items(in listId: String) -> [CachedItem] { tables.cachedItems.values.filter { $0.listId == listId } }

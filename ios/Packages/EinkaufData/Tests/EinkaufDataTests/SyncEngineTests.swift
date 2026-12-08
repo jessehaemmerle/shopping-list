@@ -37,6 +37,8 @@ final class SyncEngineTests: XCTestCase {
 
         api.online = true
         // Two triggers at once (network back + app resumed) must not double-send.
+        // Local copy: the child tasks must not capture the (non-Sendable) test case.
+        let engine = self.engine!
         async let a = engine.flushScans()
         async let b = engine.flushScans()
         let outcomes = await [a, b]
@@ -67,6 +69,47 @@ final class SyncEngineTests: XCTestCase {
         XCTAssertEqual(outcome, .done)
         XCTAssertEqual(api.scanCalls, 3)
         XCTAssertEqual(api.receivedEvents.count, 250)
+    }
+
+    func testTapDuringAnInFlightPatchIsKeptRebasedAndSentNext() async {
+        let item = CachedItem(id: "i1", listId: "list-1", ean: nil, name: "Milch", quantity: 1, category: .milchprodukte, status: .open, version: 1, needsName: false)
+        api.serverItems["i1"] = item
+        await store.upsert([item])
+        // Store calls directly: a repository would also kick a background sync and race the test.
+        _ = await store.applyLocal(itemId: "i1", status: .checked, quantity: nil, name: nil, changedAt: 1)
+        // While the "check" is on its way, the user unchecks again.
+        let store = self.store!
+        api.duringPatch = { _ = await store.applyLocal(itemId: "i1", status: .open, quantity: nil, name: nil, changedAt: 2) }
+
+        let first = await engine.flushChanges()
+        XCTAssertEqual(first, .done)
+        XCTAssertEqual(api.serverItems["i1"]?.status, .checked)
+        let pending = await store.pendingChanges()
+        XCTAssertEqual(pending.count, 1, "the later tap is still queued")
+        XCTAssertEqual(pending.first?.baseVersion, 2, "and rebased onto the server version")
+        let visible = await store.item("i1")
+        XCTAssertEqual(visible?.status, .open, "the server answer does not revert the visible tap")
+
+        let second = await engine.flushChanges()
+        XCTAssertEqual(second, .done)
+        XCTAssertEqual(api.serverItems["i1"]?.status, .open)
+        XCTAssertEqual(api.serverItems["i1"]?.version, 3, "sent without a conflict")
+        let left = await store.pendingChanges()
+        XCTAssertTrue(left.isEmpty)
+    }
+
+    func testEditingNameAndQuantityQueuesOneChangeFromTheCurrentRow() async {
+        let item = CachedItem(id: "i2", listId: "list-1", ean: nil, name: "Milch", quantity: 1, category: .milchprodukte, status: .open, version: 4, needsName: true)
+        await store.upsert([item])
+        api.online = false
+        await lists.update("i2", quantity: 3, name: "Hafermilch")
+        let row = await store.item("i2")
+        XCTAssertEqual(row?.name, "Hafermilch")
+        XCTAssertEqual(row?.quantity, 3)
+        XCTAssertEqual(row?.needsName, false)
+        let pending = await store.pendingChanges()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertEqual(pending.first?.baseVersion, 4)
     }
 
     func testCheckedWinsOverAConcurrentServerChange() async {

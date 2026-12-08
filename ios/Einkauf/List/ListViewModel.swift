@@ -89,6 +89,11 @@ final class ListViewModel: ObservableObject {
         Task { await repo.rename(item, name) }
     }
 
+    /// Name and quantity from the edit sheet as one queued change.
+    func edit(_ item: CachedItem, name: String, quantity: Int) {
+        Task { await repo.update(item.id, quantity: quantity, name: name) }
+    }
+
     /// Deleting is online-only (no delete queue on the device, docs/DECISIONS.md).
     func delete(_ item: CachedItem) {
         Task {

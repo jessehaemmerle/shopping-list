@@ -18,7 +18,7 @@ final class AppEnvironment {
     let barcodeSources: any BarcodeSourceFactory
     let feedback: any ScanFeedback
 
-    static let appGroup = "group.at.example.einkauf"
+    nonisolated static let appGroup = "group.at.example.einkauf"
 
     init(
         api: (any RemoteAPI)? = nil,

@@ -7,6 +7,8 @@ final class ScanBannerUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    // XCUIApplication is main-actor isolated in the Xcode 16 SDK.
+    @MainActor
     func testScanShowsBannerAndUndo() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTest", "-AppleLanguages", "(de)", "-AppleLocale", "de_AT"]

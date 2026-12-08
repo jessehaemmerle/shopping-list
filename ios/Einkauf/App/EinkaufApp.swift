@@ -33,7 +33,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     let model = AppModel(env: AppConfig.isUITest ? .uiTest() : AppEnvironment())
     private let network = NetworkMonitor()
 
+    /// With `@UIApplicationDelegateAdaptor`, `UIApplication.shared.delegate` is SwiftUI's own
+    /// delegate, not this one; the scene delegate reaches this instance through here.
+    private(set) static weak var shared: AppDelegate?
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        Self.shared = self
         let env = model.env
         BackgroundSync.register { [lists = env.lists] in
             let ids = await lists.cachedLists().map(\.id)
@@ -88,7 +93,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
 final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem) async -> Bool {
-        (UIApplication.shared.delegate as? AppDelegate)?.handle(shortcutItem)
+        AppDelegate.shared?.handle(shortcutItem)
         return true
     }
 }

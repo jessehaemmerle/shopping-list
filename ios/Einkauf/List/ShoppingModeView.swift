@@ -22,7 +22,7 @@ struct ShoppingModeView: View {
                             Text(item.category.title).font(.footnote).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if item.quantity > 1 { Text("\(item.quantity)×").font(.title3).monospacedDigit() }
+                        if item.quantity > 1 { Text(verbatim: "\(item.quantity)×").font(.title3).monospacedDigit() }
                     }
                     .frame(minHeight: 72)
                     .contentShape(Rectangle())

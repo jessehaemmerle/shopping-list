@@ -16,6 +16,8 @@ final class FakeRemoteAPI: RemoteAPI, @unchecked Sendable {
     var cursorCounter = 0
     var undone: Set<String> = []
     var scanCalls = 0
+    /// Runs once while a PATCH is "in flight" (simulates a tap during the request).
+    var duringPatch: (@Sendable () async -> Void)?
 
     func locked<T>(_ body: () -> T) -> T { lock.withLock(body) }
 
@@ -75,6 +77,11 @@ final class FakeRemoteAPI: RemoteAPI, @unchecked Sendable {
 
     func updateItem(id: String, patch: ItemPatch) async throws(RemoteError) -> CachedItem {
         try check()
+        let hook: (@Sendable () async -> Void)? = locked {
+            defer { duringPatch = nil }
+            return duringPatch
+        }
+        if let hook { await hook() }
         let result: Result<CachedItem, RemoteError> = locked {
             patches.append((id, patch))
             guard var item = serverItems[id] else { return .failure(.http(status: 404, code: "not_found")) }

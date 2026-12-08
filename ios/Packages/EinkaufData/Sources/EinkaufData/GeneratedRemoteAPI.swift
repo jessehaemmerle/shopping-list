@@ -26,7 +26,12 @@ public struct GeneratedRemoteAPI: RemoteAPI {
             }
             return .http(status: api.status, code: api.code)
         }
-        // Offline, timeouts and truncated or undecodable bodies: retry later.
+        // A 2xx answer the client cannot decode: the server has applied the
+        // request, retrying would never help. Status 0 marks it.
+        if error is DecodingError || (error as? ClientError)?.underlyingError is DecodingError {
+            return .http(status: 0, code: "invalid_response")
+        }
+        // Offline, timeouts and truncated bodies: retry later.
         return .network
     }
 

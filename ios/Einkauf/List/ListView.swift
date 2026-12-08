@@ -95,7 +95,7 @@ struct ListView: View {
                     .foregroundStyle(checked ? .secondary : .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if item.quantity > 1 {
-                    Text("\(item.quantity)×").monospacedDigit().foregroundStyle(.secondary)
+                    Text(verbatim: "\(item.quantity)×").monospacedDigit().foregroundStyle(.secondary)
                 }
             }
             .frame(minHeight: 44)
@@ -144,7 +144,7 @@ private struct AddItemSheet: View {
                 }
                 Stepper(value: $quantity, in: 1 ... 999) { Text("scan_quantity \(quantity)") }
                 Picker(selection: $category) {
-                    Text("—").tag(ItemCategory?.none)
+                    Text(verbatim: "—").tag(ItemCategory?.none)
                     ForEach(ItemCategory.allCases, id: \.self) { Text($0.title).tag(ItemCategory?.some($0)) }
                 } label: {
                     Text("field_category")
@@ -190,8 +190,7 @@ private struct EditItemSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "action_save")) {
-                        if name != item.name { model.rename(item, name) }
-                        if quantity != item.quantity { model.setQuantity(item, quantity) }
+                        model.edit(item, name: name, quantity: quantity)
                         dismiss()
                     }
                 }

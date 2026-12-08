@@ -88,15 +88,18 @@ public final class SyncEngine: Sendable {
                         if outcome.status == .removed {
                             await store.deleteItems([item.id])
                         } else {
-                            await store.upsert([item])
+                            await store.upsertKeepingLocal([item])
                         }
                     }
                     await results.send(outcome)
                 }
                 await store.removeScans(done)
             } catch let error {
-                // 400 would never succeed: drop the batch instead of blocking the queue forever.
+                // 400 would never succeed, and an undecodable answer (status 0) means the
+                // server already applied the batch: drop it instead of blocking the queue forever.
                 if case .http(400, _) = error {
+                    await store.removeScans(Set(batch.map(\.clientEventId)))
+                } else if case .http(0, _) = error {
                     await store.removeScans(Set(batch.map(\.clientEventId)))
                 } else {
                     return .retry
@@ -106,39 +109,70 @@ public final class SyncEngine: Sendable {
         return .done
     }
 
+    /// Sends one coalesced change per item. Only the queued rows that went
+    /// into it are removed afterwards: taps made while the request was in
+    /// flight stay queued, are rebased onto the new version and stay visible.
     private func flushChangesLocked() async -> SyncOutcome {
-        for change in ItemSync.coalesce(await store.pendingChanges()) {
-            switch await send(change, allowRetry: true) {
-            case .retry: return .retry
-            case .done: await store.removeChanges(for: change.itemId)
+        let pending = await store.pendingChanges()
+        var order: [String] = []
+        var rows: [String: [ItemChange]] = [:]
+        for change in pending {
+            if rows[change.itemId] == nil { order.append(change.itemId) }
+            rows[change.itemId, default: []].append(change)
+        }
+        for itemId in order {
+            guard let itemRows = rows[itemId], let change = ItemSync.coalesce(itemRows).first else { continue }
+            let sent = itemRows.count
+            let outcome = await send(change, allowRetry: true) { [store] in
+                await store.removeChanges(for: itemId, first: sent)
             }
+            if outcome == .retry { return .retry }
         }
         return .done
     }
 
-    private func send(_ change: ItemChange, allowRetry: Bool) async -> SyncOutcome {
+    private func send(_ change: ItemChange, allowRetry: Bool, settled: @Sendable () async -> Void) async -> SyncOutcome {
         let patch = ItemPatch(version: change.baseVersion, status: change.status, quantity: change.quantity, name: change.name)
         do {
             let item = try await api.updateItem(id: change.itemId, patch: patch)
-            await store.upsert([item])
+            await settled()
+            // Re-opening can merge into another open item: the original row is gone on the server.
+            if item.id != change.itemId {
+                await store.deleteItems([change.itemId])
+                await store.removeChanges(for: change.itemId)
+            }
+            await acceptServer(item)
             return .done
         } catch let error {
             switch error {
             case let .conflict(server):
-                await store.upsert([server])
                 switch ItemSync.resolveConflict(local: change, server: server.state) {
-                case let .retry(again): return allowRetry ? await send(again, allowRetry: false) : .retry
-                case .takeServer: return .done
+                case let .retry(again):
+                    if allowRetry { return await send(again, allowRetry: false, settled: settled) }
+                    await store.rebaseChanges(for: change.itemId, version: server.version)
+                    return .retry
+                case .takeServer:
+                    await settled()
+                    await acceptServer(server)
+                    return .done
                 }
             case .http(404, _):
                 await store.deleteItems([change.itemId])
+                await store.removeChanges(for: change.itemId)
                 return .done
             case let .http(status, _) where (400 ..< 500).contains(status) && status != 401 && status != 429:
+                await settled()
+                await store.reapplyPendingChanges([change.itemId])
                 return .done
             default:
                 return .retry
             }
         }
+    }
+
+    private func acceptServer(_ item: CachedItem) async {
+        await store.rebaseChanges(for: item.id, version: item.version)
+        await store.upsertKeepingLocal([item])
     }
 
     private func pullLocked(_ listId: String) async -> SyncOutcome {
@@ -168,14 +202,7 @@ public final class SyncEngine: Sendable {
         }
         await store.setCursor(listId, page.cursor)
         // Keep not yet sent local changes visible (optimistic UI).
-        for change in ItemSync.coalesce(await store.pendingChanges()) {
-            guard var cached = await store.item(change.itemId) else { continue }
-            let applied = ItemSync.applyLocally(cached.state, change)
-            cached.status = applied.status
-            cached.quantity = applied.quantity
-            cached.name = applied.name
-            await store.upsert([cached])
-        }
+        await store.reapplyPendingChanges()
         return .done
     }
 }

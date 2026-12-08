@@ -25,7 +25,7 @@ final class SettingsViewModel: ObservableObject {
         } catch let error {
             if error != .network { self.error = ErrorText.text(error) }
         }
-        lists = (try? await env.lists.refreshLists()) ?? (await env.lists.cachedLists())
+        if let fresh = try? await env.lists.refreshLists() { lists = fresh } else { lists = await env.lists.cachedLists() }
         sessions = (try? await env.api.sessions()) ?? []
     }
 
@@ -125,7 +125,7 @@ struct SettingsView: View {
             Form {
                 if let code = model.app.pendingJoinCode {
                     Section(String(localized: "household_join_code")) {
-                        Text(code).monospaced()
+                        Text(code).font(.body.monospaced())
                         Button(String(localized: "household_join")) { Task { await model.joinPending() } }
                     }
                 }

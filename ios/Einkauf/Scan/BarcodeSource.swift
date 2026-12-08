@@ -34,7 +34,7 @@ struct SystemBarcodeSourceFactory: BarcodeSourceFactory {
 
     func viewfinder(target: ScanTarget, torch: Bool, onDetect: @escaping @MainActor (DetectedBarcode) -> Void, onUnavailable: @escaping @MainActor () -> Void) -> AnyView {
         if DataScannerViewController.isSupported, DataScannerViewController.isAvailable {
-            return AnyView(DataScannerView(target: target, torch: torch, onDetect: onDetect))
+            return AnyView(DataScannerView(target: target, torch: torch, onDetect: onDetect, onUnavailable: onUnavailable))
         }
         return AnyView(CaptureSessionView(target: target, torch: torch, onDetect: onDetect, onUnavailable: onUnavailable))
     }
@@ -57,6 +57,7 @@ private struct DataScannerView: UIViewControllerRepresentable {
     let target: ScanTarget
     let torch: Bool
     let onDetect: @MainActor (DetectedBarcode) -> Void
+    let onUnavailable: @MainActor () -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
         let symbologies: [VNBarcodeSymbology] = target == .qr ? [.qr] : [.ean13, .ean8, .upce]
@@ -70,12 +71,23 @@ private struct DataScannerView: UIViewControllerRepresentable {
             isHighlightingEnabled: true
         )
         controller.delegate = context.coordinator
-        try? controller.startScanning()
         return controller
     }
 
     func updateUIViewController(_ controller: DataScannerViewController, context: Context) {
         context.coordinator.onDetect = onDetect
+        // Start once the controller is in the view hierarchy (next main-queue turn), not in make.
+        if !controller.isScanning && !context.coordinator.startRequested {
+            context.coordinator.startRequested = true
+            let onUnavailable = onUnavailable
+            DispatchQueue.main.async {
+                do {
+                    try controller.startScanning()
+                } catch {
+                    onUnavailable()
+                }
+            }
+        }
         if context.coordinator.torch != torch {
             context.coordinator.torch = torch
             Torch.set(torch)
@@ -93,6 +105,7 @@ private struct DataScannerView: UIViewControllerRepresentable {
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         var onDetect: @MainActor (DetectedBarcode) -> Void
         var torch = false
+        var startRequested = false
 
         init(onDetect: @escaping @MainActor (DetectedBarcode) -> Void) {
             self.onDetect = onDetect
@@ -183,6 +196,7 @@ private struct CaptureSessionView: UIViewRepresentable {
     final class Coordinator: NSObject, AVCaptureMetadataOutputObjectsDelegate, @unchecked Sendable {
         var onDetect: @MainActor (DetectedBarcode) -> Void
         var torch = false
+        var startRequested = false
         var session: AVCaptureSession?
 
         init(onDetect: @escaping @MainActor (DetectedBarcode) -> Void) {
@@ -222,7 +236,7 @@ struct FakeBarcodeSourceFactory: BarcodeSourceFactory {
         return AnyView(
             ZStack {
                 Color.black
-                Button("Test-Scan") { onDetect(DetectedBarcode(raw: code, symbology: BarcodeNormalizer.ean13)) }
+                Button { onDetect(DetectedBarcode(raw: code, symbology: BarcodeNormalizer.ean13)) } label: { Text(verbatim: "Test-Scan") }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("uitest_simulate_scan")
             }

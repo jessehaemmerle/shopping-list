@@ -76,7 +76,7 @@ private struct NameProductSheet: View {
             Form {
                 TextField(String(localized: "unknown_name_hint \(product.ean)"), text: $name)
                 Picker(selection: $category) {
-                    Text("—").tag(ItemCategory?.none)
+                    Text(verbatim: "—").tag(ItemCategory?.none)
                     ForEach(ItemCategory.allCases, id: \.self) { Text($0.title).tag(ItemCategory?.some($0)) }
                 } label: {
                     Text("field_category")

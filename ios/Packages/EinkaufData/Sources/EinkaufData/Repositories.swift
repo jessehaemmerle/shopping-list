@@ -97,35 +97,22 @@ public final class ListRepository: Sendable {
 
     public func sync(listIds: [String]) async -> SyncOutcome { await sync.syncNow(listIds: listIds) }
 
-    /// Optimistic local change, sent now or later (SPEC §5.4).
-    public func setStatus(_ item: CachedItem, _ status: ItemStatus) async {
-        guard item.status != status else { return }
-        var copy = item
-        copy.status = status
-        await store.upsert([copy])
-        await store.addChange(ItemChange(itemId: item.id, baseVersion: item.version, status: status, changedAt: now().timeIntervalSince1970))
-        sync.kick()
+    /// Optimistic local change, sent now or later (SPEC §5.4). Works on the
+    /// current cached row, not the view's copy, and queues one change for all
+    /// edited fields.
+    public func update(_ itemId: String, status: ItemStatus? = nil, quantity: Int? = nil, name: String? = nil) async {
+        let q = quantity.map { min(max($0, 1), 999) }
+        let n = name.map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)) }
+        if await store.applyLocal(itemId: itemId, status: status, quantity: q, name: n, changedAt: now().timeIntervalSince1970) {
+            sync.kick()
+        }
     }
 
-    public func setQuantity(_ item: CachedItem, _ quantity: Int) async {
-        let q = min(max(quantity, 1), 999)
-        var copy = item
-        copy.quantity = q
-        await store.upsert([copy])
-        await store.addChange(ItemChange(itemId: item.id, baseVersion: item.version, quantity: q, changedAt: now().timeIntervalSince1970))
-        sync.kick()
-    }
+    public func setStatus(_ item: CachedItem, _ status: ItemStatus) async { await update(item.id, status: status) }
 
-    public func rename(_ item: CachedItem, _ name: String) async {
-        let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
-        guard !n.isEmpty else { return }
-        var copy = item
-        copy.name = n
-        copy.needsName = false
-        await store.upsert([copy])
-        await store.addChange(ItemChange(itemId: item.id, baseVersion: item.version, name: n, changedAt: now().timeIntervalSince1970))
-        sync.kick()
-    }
+    public func setQuantity(_ item: CachedItem, _ quantity: Int) async { await update(item.id, quantity: quantity) }
+
+    public func rename(_ item: CachedItem, _ name: String) async { await update(item.id, name: name) }
 
     /// Deleting needs the network (no tombstone queue on the device); restores the row on failure.
     public func delete(_ item: CachedItem) async throws(RemoteError) {
@@ -182,18 +169,11 @@ public final class ListRepository: Sendable {
         _ = try await refreshLists()
     }
 
-    /// Applies a live event (SSE) to the cache; stale versions are ignored.
+    /// Applies a live event (SSE) to the cache; stale versions are ignored,
+    /// changes that are still queued stay visible until they are sent.
     public func applyRemote(_ item: CachedItem) async {
         if let local = await store.item(item.id), local.version > item.version { return }
-        var fresh = item
-        // A change that is still queued stays visible until it is sent.
-        for change in ItemSync.coalesce(await store.pendingChanges()) where change.itemId == item.id {
-            let applied = ItemSync.applyLocally(fresh.state, change)
-            fresh.status = applied.status
-            fresh.quantity = applied.quantity
-            fresh.name = applied.name
-        }
-        await store.upsert([fresh])
+        await store.upsertKeepingLocal([item])
     }
 
     public func applyRemoteDelete(_ id: String) async {
@@ -253,7 +233,7 @@ public final class ScanRepository: Sendable {
         if await sync.engine.cancelPending(clientEventId) { return .undone }
         do {
             let outcome = try await api.undoScan(clientEventId: clientEventId)
-            if let item = outcome.item { await store.upsert([item]) }
+            if let item = outcome.item { await store.upsertKeepingLocal([item]) }
             if let id = outcome.deletedItemId { await store.deleteItems([id]) }
             return .undone
         } catch let error {

@@ -67,7 +67,8 @@ final class ScanViewModel: ObservableObject {
     }
 
     func loadLists() async {
-        lists = (try? await listRepo.refreshLists()) ?? (await listRepo.cachedLists())
+        // `??` takes a non-async autoclosure: no `await` on its right-hand side.
+        if let fresh = try? await listRepo.refreshLists() { lists = fresh } else { lists = await listRepo.cachedLists() }
         resolveSelection()
         await refreshCounts()
     }
@@ -139,9 +140,12 @@ final class ScanViewModel: ObservableObject {
                 }
             } else {
                 let outcome = await wait(for: id, seconds: Self.serverWaitSeconds)
-                let content = outcome.flatMap { ScanBannerRules.server($0, scan: local) } ?? .savedOffline
-                if content.isUnknown { feedback.unknown() } else { feedback.success() }
-                show(local, content)
+                // No answer yet: saved locally. An answer without content (invalid, duplicate): no banner, no haptic.
+                let content: BannerContent? = if let outcome { ScanBannerRules.server(outcome, scan: local) } else { .savedOffline }
+                if let content {
+                    if content.isUnknown { feedback.unknown() } else { feedback.success() }
+                    show(local, content)
+                }
             }
         }
     }

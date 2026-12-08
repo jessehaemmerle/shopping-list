@@ -66,7 +66,8 @@ struct OpenItemsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .widgetURL(URL(string: "einkauf://list"))
+        // systemSmall ignores `Link`: the whole widget opens the scanner (SPEC §7 Schnellstart).
+        .widgetURL(URL(string: "einkauf://scan"))
         .modifier(WidgetBackground())
     }
 }

@@ -43,6 +43,8 @@ final class AppModel: ObservableObject {
 
     let env: AppEnvironment
     private var liveTask: Task<Void, Never>?
+    /// The scene is active; live updates run whenever this and `.ready` hold.
+    private var isActive = false
     private var storeTask: Task<Void, Never>?
 
     init(env: AppEnvironment) {
@@ -69,6 +71,8 @@ final class AppModel: ObservableObject {
             var s = env.session.state
             s.userName = user.name
             env.session.state = s
+            // Household changed on another device: cached items and unsent scans belong to the old one.
+            if household?.id != env.session.state.householdId { await env.store.clearAll() }
             self.household = household
             env.session.setHousehold(household?.id)
             state = household == nil ? .needsHousehold : .ready
@@ -121,6 +125,7 @@ final class AppModel: ObservableObject {
     }
 
     private func becameReady() async {
+        if isActive { startLive() }
         let lists = (try? await env.lists.refreshLists()) ?? []
         await env.sync.syncNow(listIds: lists.map(\.id))
         BackgroundSync.schedule()
@@ -143,7 +148,14 @@ final class AppModel: ObservableObject {
     // MARK: Live updates (SSE while in the foreground, SPEC §5.3)
 
     func enterForeground() {
-        guard state == .ready, liveTask == nil else { return }
+        isActive = true
+        startLive()
+        env.sync.kick()
+    }
+
+    /// Also called when the app becomes ready (sign-in, join, cold start finishing after `.active`).
+    private func startLive() {
+        guard isActive, state == .ready, liveTask == nil else { return }
         let env = env
         liveTask = Task {
             for await event in env.live.stream() {
@@ -162,10 +174,10 @@ final class AppModel: ObservableObject {
                 }
             }
         }
-        env.sync.kick()
     }
 
     func enterBackground() {
+        isActive = false
         liveTask?.cancel()
         liveTask = nil
         BackgroundSync.schedule()
