@@ -2,13 +2,15 @@ import APIClient
 import Foundation
 #if canImport(Security)
 import Security
+import os
 #endif
 
 /// Where the bearer token lives. The app uses the Keychain
 /// (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, SPEC §8); tests use memory.
 public protocol SecretStore: Sendable {
     func read() -> String?
-    func write(_ value: String?)
+    /// Returns false when the value could not be stored.
+    @discardableResult func write(_ value: String?) -> Bool
 }
 
 public final class MemorySecretStore: SecretStore, @unchecked Sendable {
@@ -20,7 +22,10 @@ public final class MemorySecretStore: SecretStore, @unchecked Sendable {
     }
 
     public func read() -> String? { lock.withLock { value } }
-    public func write(_ value: String?) { lock.withLock { self.value = value } }
+    @discardableResult public func write(_ value: String?) -> Bool {
+        lock.withLock { self.value = value }
+        return true
+    }
 }
 
 #if canImport(Security)
@@ -46,14 +51,21 @@ public struct KeychainSecretStore: SecretStore {
         return String(data: data, encoding: .utf8)
     }
 
-    public func write(_ value: String?) {
-        SecItemDelete(query as CFDictionary)
-        guard let value else { return }
+    @discardableResult public func write(_ value: String?) -> Bool {
+        let deleted = SecItemDelete(query as CFDictionary)
+        guard let value else {
+            if deleted != errSecSuccess && deleted != errSecItemNotFound { Self.log.error("Keychain delete failed: \(deleted)") }
+            return deleted == errSecSuccess || deleted == errSecItemNotFound
+        }
         var q = query
         q[kSecValueData as String] = Data(value.utf8)
         q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(q as CFDictionary, nil)
+        let status = SecItemAdd(q as CFDictionary, nil)
+        if status != errSecSuccess { Self.log.error("Keychain add failed: \(status)") }
+        return status == errSecSuccess
     }
+
+    private static let log = Logger(subsystem: "at.example.einkauf", category: "keychain")
 }
 #endif
 
@@ -80,13 +92,22 @@ public final class SessionStore: TokenProvider, @unchecked Sendable {
     private let secrets: any SecretStore
     private let defaults: UserDefaults
     private let key = "einkauf.session"
+    private static let installedKey = "einkauf.installed"
     private let lock = NSLock()
     private var cachedToken: String?
     private var unauthorizedHandlers: [@Sendable () async -> Void] = []
 
-    public init(secrets: any SecretStore, defaults: UserDefaults = .standard) {
+    /// - Parameter wipeSecretsOnFreshInstall: Keychain items survive deleting
+    ///   the app, UserDefaults do not. With `true`, a token left over from an
+    ///   earlier installation is removed on the first launch, so a reinstall
+    ///   always starts signed out.
+    public init(secrets: any SecretStore, defaults: UserDefaults = .standard, wipeSecretsOnFreshInstall: Bool = false) {
         self.secrets = secrets
         self.defaults = defaults
+        if wipeSecretsOnFreshInstall && !defaults.bool(forKey: Self.installedKey) {
+            secrets.write(nil)
+            defaults.set(true, forKey: Self.installedKey)
+        }
         cachedToken = secrets.read()
     }
 
@@ -118,6 +139,7 @@ public final class SessionStore: TokenProvider, @unchecked Sendable {
 
     public func signedIn(_ session: AuthSession) {
         lock.withLock { cachedToken = session.token }
+        // If the Keychain refuses the token, the session still works until the app restarts.
         secrets.write(session.token)
         var s = state
         s.userId = session.user.id

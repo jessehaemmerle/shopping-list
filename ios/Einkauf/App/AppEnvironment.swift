@@ -27,7 +27,7 @@ final class AppEnvironment {
         barcodeSources: (any BarcodeSourceFactory)? = nil,
         feedback: (any ScanFeedback)? = nil
     ) {
-        let session = session ?? SessionStore(secrets: KeychainSecretStore())
+        let session = session ?? SessionStore(secrets: KeychainSecretStore(), wipeSecretsOnFreshInstall: true)
         let api = api ?? GeneratedRemoteAPI(baseURL: AppConfig.apiURL, tokens: session, userAgent: AppConfig.userAgent)
         let store = store ?? LocalStore(file: LocalStore.defaultFile())
         let sync = SyncCoordinator(engine: SyncEngine(api: api, store: store), scheduler: BackgroundSync.scheduler)
