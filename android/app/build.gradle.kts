@@ -13,7 +13,7 @@ if (hasGoogleServices) apply(plugin = libs.plugins.google.services.get().pluginI
 
 android {
     namespace = "at.example.einkauf"
-    compileSdk = 36
+    compileSdk = 37  // okhttp-android 5.5 requires compiling against API 37
 
     defaultConfig {
         applicationId = "at.piepliste.app"

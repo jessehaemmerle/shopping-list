@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "at.example.einkauf.data"
-    compileSdk = 36
+    compileSdk = 37  // okhttp-android 5.5 requires compiling against API 37
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
