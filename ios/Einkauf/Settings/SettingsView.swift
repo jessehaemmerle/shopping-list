@@ -30,7 +30,8 @@ final class SettingsViewModel {
         sessions = (try? await env.api.sessions()) ?? []
     }
 
-    private func run(_ body: () async throws(RemoteError) -> Void) async {
+    /// Untyped on purpose: closure literals are inferred as `throws(any Error)`.
+    private func run(_ body: () async throws -> Void) async {
         do {
             try await body()
         } catch let error {
