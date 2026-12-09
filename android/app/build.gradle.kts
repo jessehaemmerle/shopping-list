@@ -13,7 +13,12 @@ if (hasGoogleServices) apply(plugin = libs.plugins.google.services.get().pluginI
 
 android {
     namespace = "at.example.einkauf"
-    compileSdk = 37  // okhttp-android 5.5 requires compiling against API 37
+    // okhttp-android 5.5 needs API 37, Compose 1.13 needs 37.1 (targetSdk stays 36).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "at.piepliste.app"
