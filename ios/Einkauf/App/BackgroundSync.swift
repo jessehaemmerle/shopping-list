@@ -23,15 +23,21 @@ enum BackgroundSync {
     /// Call once in `application(_:didFinishLaunchingWithOptions:)`.
     static func register(sync: @escaping @Sendable () async -> SyncOutcome) {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: taskId, using: nil) { bgTask in
-            nonisolated(unsafe) let task = bgTask
+            let task = UncheckedBGTask(task: bgTask)
             let work = Task {
                 let outcome = await sync()
-                task.setTaskCompleted(success: outcome == .done)
+                task.task.setTaskCompleted(success: outcome == .done)
             }
-            task.expirationHandler = { work.cancel() }
+            task.task.expirationHandler = { work.cancel() }
             schedule()
         }
     }
+}
+
+/// `BGTask` is not `Sendable`, but completing it and setting the expiration
+/// handler are allowed from any thread.
+private struct UncheckedBGTask: @unchecked Sendable {
+    let task: BGTask
 }
 
 /// Kicks the sync when a usable network path appears.
