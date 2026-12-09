@@ -3,7 +3,7 @@ import EinkaufData
 import SwiftUI
 
 struct ListView: View {
-    @StateObject private var model: ListViewModel
+    @State private var model: ListViewModel
     private let env: AppEnvironment
     @State private var adding = false
     @State private var editing: CachedItem?
@@ -11,7 +11,7 @@ struct ListView: View {
 
     init(env: AppEnvironment) {
         self.env = env
-        _model = StateObject(wrappedValue: ListViewModel(env: env))
+        _model = State(initialValue: ListViewModel(env: env))
     }
 
     var body: some View {
@@ -121,7 +121,7 @@ struct ListView: View {
 }
 
 private struct AddItemSheet: View {
-    @ObservedObject var model: ListViewModel
+    @Bindable var model: ListViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var quantity = 1
@@ -131,7 +131,7 @@ private struct AddItemSheet: View {
         NavigationStack {
             Form {
                 TextField(String(localized: "list_add_name"), text: $name)
-                    .onChange(of: name) { model.query($0) }
+                    .onChange(of: name) { _, new in model.query(new) }
                 if !model.suggestions.isEmpty {
                     Section {
                         ForEach(model.suggestions) { s in
@@ -171,7 +171,7 @@ private struct AddItemSheet: View {
 
 private struct EditItemSheet: View {
     let item: CachedItem
-    @ObservedObject var model: ListViewModel
+    @Bindable var model: ListViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var quantity = 1

@@ -6,7 +6,7 @@ Die vollständige Spezifikation steht in `docs/SPEC.md`. Lies sie vor jeder Aufg
 
 ## Feste Entscheidungen (nicht neu verhandeln)
 
-- **iOS:** Swift 6, SwiftUI, Mindestversion iOS 16. Scan mit VisionKit `DataScannerViewController`, Fallback AVFoundation.
+- **iOS:** Swift 6, SwiftUI, Mindestversion iOS 17 (seit 2026-12-09, für `@Observable` und SwiftData). Scan mit VisionKit `DataScannerViewController`, Fallback AVFoundation.
 - **Android:** Kotlin, Jetpack Compose, minSdk 26 (Android 8). Scan mit CameraX + ML Kit Barcode Scanning.
 - **Backend:** Next.js (App Router, nur Route Handlers für die API) + TypeScript strict, PostgreSQL, Drizzle ORM, Better Auth (Bearer-Token für die Apps), zod.
 - **Vertrag:** `openapi/openapi.yaml` ist die einzige Quelle der Wahrheit für die API. Clients werden generiert, nie von Hand geschrieben.

@@ -43,7 +43,7 @@ struct OpenItemsView: View {
             }
             .widgetURL(URL(string: "einkauf://scan"))
             .accessibilityLabel(Text("widget_scan"))
-            .modifier(WidgetBackground(padded: false))
+            .containerBackground(.fill.tertiary, for: .widget)
         } else {
             home
         }
@@ -68,22 +68,7 @@ struct OpenItemsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // systemSmall ignores `Link`: the whole widget opens the scanner (SPEC §7 Schnellstart).
         .widgetURL(URL(string: "einkauf://scan"))
-        .modifier(WidgetBackground())
-    }
-}
-
-/// iOS 17 requires a container background; iOS 16 uses padding.
-private struct WidgetBackground: ViewModifier {
-    var padded = true
-
-    func body(content: Content) -> some View {
-        if #available(iOS 17.0, *) {
-            content.containerBackground(.fill.tertiary, for: .widget)
-        } else if padded {
-            content.padding()
-        } else {
-            content
-        }
+        .containerBackground(.fill.tertiary, for: .widget)
     }
 }
 

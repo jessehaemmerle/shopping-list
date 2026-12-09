@@ -52,7 +52,7 @@ enum Torch {
     }
 }
 
-/// VisionKit scanner (iOS 16, A12 or newer).
+/// VisionKit scanner (A12 or newer).
 private struct DataScannerView: UIViewControllerRepresentable {
     let target: ScanTarget
     let torch: Bool

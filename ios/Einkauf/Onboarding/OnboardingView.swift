@@ -3,15 +3,16 @@ import SwiftUI
 import UIKit
 
 @MainActor
-final class OnboardingViewModel: ObservableObject {
-    @Published var signUp = false
-    @Published var email = ""
-    @Published var password = ""
-    @Published var name = ""
-    @Published var householdName = String(localized: "household_name_default")
-    @Published var joinCode = ""
-    @Published private(set) var busy = false
-    @Published var error: String?
+@Observable
+final class OnboardingViewModel {
+    var signUp = false
+    var email = ""
+    var password = ""
+    var name = ""
+    var householdName = String(localized: "household_name_default")
+    var joinCode = ""
+    private(set) var busy = false
+    var error: String?
 
     private let api: any RemoteAPI
     private let app: AppModel
@@ -70,10 +71,10 @@ final class OnboardingViewModel: ObservableObject {
 }
 
 struct AuthView: View {
-    @StateObject private var model: OnboardingViewModel
+    @State private var model: OnboardingViewModel
 
     init(app: AppModel) {
-        _model = StateObject(wrappedValue: OnboardingViewModel(app: app))
+        _model = State(initialValue: OnboardingViewModel(app: app))
     }
 
     var body: some View {
@@ -119,12 +120,12 @@ struct AuthView: View {
 }
 
 struct HouseholdSetupView: View {
-    @StateObject private var model: OnboardingViewModel
+    @State private var model: OnboardingViewModel
     @State private var scanningQR = false
     private let sources: any BarcodeSourceFactory
 
     init(app: AppModel) {
-        _model = StateObject(wrappedValue: OnboardingViewModel(app: app))
+        _model = State(initialValue: OnboardingViewModel(app: app))
         sources = app.env.barcodeSources
     }
 

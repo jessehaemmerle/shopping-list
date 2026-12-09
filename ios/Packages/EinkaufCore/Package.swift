@@ -5,7 +5,7 @@ import PackageDescription
 // Builds on Linux too, so CI can run the barcode vectors without macOS.
 let package = Package(
     name: "EinkaufCore",
-    platforms: [.iOS(.v16), .macOS(.v13)],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "EinkaufCore", targets: ["EinkaufCore"])],
     targets: [
         .target(name: "EinkaufCore"),

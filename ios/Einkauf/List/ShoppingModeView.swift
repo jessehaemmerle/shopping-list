@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Large rows in shop order, checked items at the bottom, display stays on (SPEC §7).
 struct ShoppingModeView: View {
-    @ObservedObject var model: ListViewModel
+    @Bindable var model: ListViewModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

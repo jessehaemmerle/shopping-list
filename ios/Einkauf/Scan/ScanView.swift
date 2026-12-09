@@ -3,7 +3,7 @@ import EinkaufData
 import SwiftUI
 
 struct ScanView: View {
-    @StateObject private var model: ScanViewModel
+    @State private var model: ScanViewModel
     private let sources: any BarcodeSourceFactory
     @State private var permission: AVAuthorizationStatus = .notDetermined
     @State private var manualOpen = false
@@ -13,7 +13,7 @@ struct ScanView: View {
     @Environment(\.openURL) private var openURL
 
     init(env: AppEnvironment) {
-        _model = StateObject(wrappedValue: ScanViewModel(env: env))
+        _model = State(initialValue: ScanViewModel(env: env))
         sources = env.barcodeSources
     }
 

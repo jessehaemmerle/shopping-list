@@ -29,7 +29,7 @@ final class AppEnvironment {
     ) {
         let session = session ?? SessionStore(secrets: KeychainSecretStore(), wipeSecretsOnFreshInstall: true)
         let api = api ?? GeneratedRemoteAPI(baseURL: AppConfig.apiURL, tokens: session, userAgent: AppConfig.userAgent)
-        let store = store ?? LocalStore(file: LocalStore.defaultFile())
+        let store = store ?? LocalStore(storage: LocalStore.onDevice())
         let sync = SyncCoordinator(engine: SyncEngine(api: api, store: store), scheduler: BackgroundSync.scheduler)
         self.session = session
         self.api = api

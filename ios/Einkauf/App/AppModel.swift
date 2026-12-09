@@ -34,18 +34,19 @@ enum DeepLink: Equatable {
 
 /// Root state: sign-in, household, tabs, deep links and live updates.
 @MainActor
-final class AppModel: ObservableObject {
-    @Published private(set) var state: RootState = .loading
-    @Published var tab: Tab = .scan
-    @Published var pendingJoinCode: String?
-    @Published var signedOutNotice = false
-    @Published private(set) var household: HouseholdInfo?
+@Observable
+final class AppModel {
+    private(set) var state: RootState = .loading
+    var tab: Tab = .scan
+    var pendingJoinCode: String?
+    var signedOutNotice = false
+    private(set) var household: HouseholdInfo?
 
     let env: AppEnvironment
-    private var liveTask: Task<Void, Never>?
+    @ObservationIgnored private var liveTask: Task<Void, Never>?
     /// The scene is active; live updates run whenever this and `.ready` hold.
-    private var isActive = false
-    private var storeTask: Task<Void, Never>?
+    @ObservationIgnored private var isActive = false
+    @ObservationIgnored private var storeTask: Task<Void, Never>?
 
     init(env: AppEnvironment) {
         self.env = env

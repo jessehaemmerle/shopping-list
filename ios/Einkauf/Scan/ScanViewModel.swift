@@ -1,6 +1,7 @@
 import EinkaufCore
 import EinkaufData
 import Foundation
+import Observation
 
 struct Banner: Equatable {
     var clientEventId: String?
@@ -11,16 +12,17 @@ struct Banner: Equatable {
 /// Scan screen (SPEC §2, §7 "Scannen"): normalize, filter duplicates, queue,
 /// show the banner at once and refine it with the server answer.
 @MainActor
-final class ScanViewModel: ObservableObject {
-    @Published var addMode = true
-    @Published var quantity = 1
-    @Published var torch = false
-    @Published private(set) var cameraUnavailable = false
-    @Published private(set) var banner: Banner?
-    @Published private(set) var lists: [ListInfo] = []
-    @Published private(set) var selectedListId: String?
-    @Published private(set) var pendingCount = 0
-    @Published var manualError = false
+@Observable
+final class ScanViewModel {
+    var addMode = true
+    var quantity = 1
+    var torch = false
+    private(set) var cameraUnavailable = false
+    private(set) var banner: Banner?
+    private(set) var lists: [ListInfo] = []
+    private(set) var selectedListId: String?
+    private(set) var pendingCount = 0
+    var manualError = false
 
     static let bannerSeconds: Double = 4
     /// Without a cached product the banner waits this long for the server.
@@ -31,12 +33,12 @@ final class ScanViewModel: ObservableObject {
     private let session: SessionStore
     private let feedback: any ScanFeedback
     private let store: LocalStore
-    private var filter = DuplicateScanFilter()
-    private var awaiting: [String: CheckedContinuation<ScanOutcome?, Never>] = [:]
-    private var arrived: [String: ScanOutcome] = [:]
-    private var expected: Set<String> = []
-    private var bannerTask: Task<Void, Never>?
-    private var tasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var filter = DuplicateScanFilter()
+    @ObservationIgnored private var awaiting: [String: CheckedContinuation<ScanOutcome?, Never>] = [:]
+    @ObservationIgnored private var arrived: [String: ScanOutcome] = [:]
+    @ObservationIgnored private var expected: Set<String> = []
+    @ObservationIgnored private var bannerTask: Task<Void, Never>?
+    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
 
     init(env: AppEnvironment) {
         scans = env.scans

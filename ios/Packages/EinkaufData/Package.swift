@@ -4,7 +4,7 @@ import PackageDescription
 // Offline store, sync engine, live events and repositories (SPEC §5.4, §7 Offline).
 let package = Package(
     name: "EinkaufData",
-    platforms: [.iOS(.v16), .macOS(.v13)],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "EinkaufData", targets: ["EinkaufData"])],
     dependencies: [
         .package(path: "../APIClient"),

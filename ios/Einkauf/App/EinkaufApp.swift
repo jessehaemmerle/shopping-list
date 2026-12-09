@@ -11,14 +11,14 @@ struct EinkaufApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(delegate.model)
+                .environment(delegate.model)
                 .onOpenURL { delegate.model.handle($0) }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { delegate.model.handle(url) }
                 }
                 .task { await delegate.model.start() }
         }
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active: delegate.model.enterForeground()
             case .background: delegate.model.enterBackground()

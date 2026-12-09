@@ -2,10 +2,11 @@ import EinkaufData
 import SwiftUI
 
 @MainActor
-final class HistoryViewModel: ObservableObject {
-    @Published private(set) var entries: [HistoryEntry] = []
-    @Published private(set) var loaded = false
-    @Published var error: String?
+@Observable
+final class HistoryViewModel {
+    private(set) var entries: [HistoryEntry] = []
+    private(set) var loaded = false
+    var error: String?
     private let scans: ScanRepository
 
     init(env: AppEnvironment) {
@@ -34,10 +35,10 @@ final class HistoryViewModel: ObservableObject {
 
 /// Last 50 scans of the household with "Rückgängig" while possible (SPEC §7 "Verlauf").
 struct HistoryView: View {
-    @StateObject private var model: HistoryViewModel
+    @State private var model: HistoryViewModel
 
     init(env: AppEnvironment) {
-        _model = StateObject(wrappedValue: HistoryViewModel(env: env))
+        _model = State(initialValue: HistoryViewModel(env: env))
     }
 
     var body: some View {

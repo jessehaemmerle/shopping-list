@@ -2,12 +2,13 @@ import EinkaufData
 import SwiftUI
 
 @MainActor
-final class SettingsViewModel: ObservableObject {
-    @Published private(set) var household: HouseholdInfo?
-    @Published private(set) var invite: InviteInfo?
-    @Published private(set) var lists: [ListInfo] = []
-    @Published private(set) var sessions: [SessionEntry] = []
-    @Published var error: String?
+@Observable
+final class SettingsViewModel {
+    private(set) var household: HouseholdInfo?
+    private(set) var invite: InviteInfo?
+    private(set) var lists: [ListInfo] = []
+    private(set) var sessions: [SessionEntry] = []
+    var error: String?
 
     let app: AppModel
     private var env: AppEnvironment { app.env }
@@ -99,7 +100,7 @@ final class SettingsViewModel: ObservableObject {
 }
 
 struct SettingsView: View {
-    @StateObject private var model: SettingsViewModel
+    @State private var model: SettingsViewModel
     @State private var confirmLeave = false
     @State private var confirmDelete = false
     @State private var listName = ""
@@ -117,7 +118,7 @@ struct SettingsView: View {
     }
 
     init(app: AppModel) {
-        _model = StateObject(wrappedValue: SettingsViewModel(app: app))
+        _model = State(initialValue: SettingsViewModel(app: app))
     }
 
     var body: some View {

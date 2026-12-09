@@ -1,25 +1,27 @@
 import EinkaufCore
 import EinkaufData
 import Foundation
+import Observation
 
 /// The shared list (SPEC §7 "Liste", "Einkaufsmodus").
 @MainActor
-final class ListViewModel: ObservableObject {
-    @Published private(set) var lists: [ListInfo] = []
-    @Published private(set) var selectedListId: String?
-    @Published private(set) var open: [CategoryGroup<CachedItem>] = []
-    @Published private(set) var checked: [CachedItem] = []
-    @Published private(set) var shopping: [CachedItem] = []
-    @Published private(set) var offline = false
-    @Published private(set) var suggestions: [SuggestionInfo] = []
-    @Published var error: String?
+@Observable
+final class ListViewModel {
+    private(set) var lists: [ListInfo] = []
+    private(set) var selectedListId: String?
+    private(set) var open: [CategoryGroup<CachedItem>] = []
+    private(set) var checked: [CachedItem] = []
+    private(set) var shopping: [CachedItem] = []
+    private(set) var offline = false
+    private(set) var suggestions: [SuggestionInfo] = []
+    var error: String?
 
     private let repo: ListRepository
     private let session: SessionStore
     private let store: LocalStore
     private let sync: SyncCoordinator
-    private var tasks: [Task<Void, Never>] = []
-    private var suggestionTask: Task<Void, Never>?
+    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var suggestionTask: Task<Void, Never>?
 
     init(env: AppEnvironment) {
         repo = env.lists

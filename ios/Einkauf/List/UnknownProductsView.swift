@@ -3,10 +3,11 @@ import EinkaufData
 import SwiftUI
 
 @MainActor
-final class UnknownProductsViewModel: ObservableObject {
-    @Published private(set) var products: [UnknownProductInfo] = []
-    @Published private(set) var loaded = false
-    @Published var error: String?
+@Observable
+final class UnknownProductsViewModel {
+    private(set) var products: [UnknownProductInfo] = []
+    private(set) var loaded = false
+    var error: String?
     private let repo: ProductRepository
 
     init(env: AppEnvironment) {
@@ -34,11 +35,11 @@ final class UnknownProductsViewModel: ObservableObject {
 
 /// "Unbekannte Produkte benennen": names apply to the whole household (SPEC §4).
 struct UnknownProductsView: View {
-    @StateObject private var model: UnknownProductsViewModel
+    @State private var model: UnknownProductsViewModel
     @State private var naming: UnknownProductInfo?
 
     init(env: AppEnvironment) {
-        _model = StateObject(wrappedValue: UnknownProductsViewModel(env: env))
+        _model = State(initialValue: UnknownProductsViewModel(env: env))
     }
 
     var body: some View {
@@ -66,7 +67,7 @@ struct UnknownProductsView: View {
 
 private struct NameProductSheet: View {
     let product: UnknownProductInfo
-    @ObservedObject var model: UnknownProductsViewModel
+    @Bindable var model: UnknownProductsViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var category: ItemCategory?

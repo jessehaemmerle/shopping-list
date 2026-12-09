@@ -4,12 +4,12 @@ import Foundation
 /// The four offline tables of SPEC §7 (`pending_scans`, `pending_item_changes`,
 /// `cached_items`, `cached_products`) plus sync cursors and the list cache.
 ///
-/// iOS 16 is the minimum (CLAUDE.md), SwiftData needs iOS 17: the tables are
-/// kept as one JSON file in Application Support (complete file protection
-/// until first unlock), see docs/DECISIONS.md. All access goes through this
-/// actor, so writes are serialized.
+/// The actor keeps the tables in memory and writes every change through to a
+/// `StoreBackend` before returning: SwiftData on Apple platforms, a JSON file
+/// or nothing (tests, previews, Linux). All access goes through this actor,
+/// so writes are serialized.
 public actor LocalStore {
-    struct Tables: Codable {
+    struct Tables: Codable, Equatable {
         var pendingScans: [PendingScan] = []
         var pendingItemChanges: [ItemChange] = []
         var cachedItems: [String: CachedItem] = [:]
@@ -18,24 +18,48 @@ public actor LocalStore {
         var lists: [ListInfo] = []
     }
 
-    private var tables: Tables
-    private let file: URL?
+    public enum Storage: Sendable {
+        /// Nothing is persisted (tests, previews).
+        case memory
+        case jsonFile(URL)
+        #if canImport(SwiftData)
+        case swiftData(URL)
+        #endif
+    }
+
+    private let storage: Storage
+    private var backend: (any StoreBackend)?
+    private var tables = Tables()
     private var observers: [UUID: AsyncStream<Void>.Continuation] = [:]
+
+    public init(storage: Storage) {
+        self.storage = storage
+    }
 
     /// `file == nil` keeps everything in memory (tests, previews).
     public init(file: URL?) {
-        self.file = file
-        if let file, let data = try? Data(contentsOf: file), let decoded = try? JSONDecoder().decode(Tables.self, from: data) {
-            tables = decoded
-        } else {
-            tables = Tables()
-        }
+        self.init(storage: file.map { .jsonFile($0) } ?? .memory)
     }
 
-    public static func defaultFile() -> URL {
+    /// The store the app uses on a device.
+    public static func onDevice() -> Storage {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("einkauf-store.json")
+        #if canImport(SwiftData)
+        return .swiftData(dir.appendingPathComponent("piepliste.store"))
+        #else
+        return .jsonFile(dir.appendingPathComponent("piepliste-store.json"))
+        #endif
+    }
+
+    /// Opens the backend on first use. This runs on the actor, not on the
+    /// caller's thread: a SwiftData context created on the main thread is
+    /// bound to the main queue and must not be used from here.
+    private func open() {
+        guard backend == nil else { return }
+        let opened = storage.makeBackend()
+        tables = opened.load()
+        backend = opened
     }
 
     /// Emits after every change (the app re-reads what it shows).
@@ -54,33 +78,33 @@ public actor LocalStore {
     }
 
     private func commit() {
-        if let file, let data = try? JSONEncoder().encode(tables) {
-            #if os(iOS)
-            try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            #else
-            try? data.write(to: file, options: [.atomic])
-            #endif
-        }
+        backend?.save(tables)
         for continuation in observers.values { continuation.yield() }
     }
 
     // MARK: pending_scans
 
     public func addScan(_ scan: PendingScan) {
+        open()
         guard !tables.pendingScans.contains(where: { $0.clientEventId == scan.clientEventId }) else { return }
         tables.pendingScans.append(scan)
         commit()
     }
 
-    public func pendingScans() -> [PendingScan] { tables.pendingScans.sorted { $0.scannedAt < $1.scannedAt } }
+    public func pendingScans() -> [PendingScan] {
+        open()
+        return tables.pendingScans.sorted { $0.scannedAt < $1.scannedAt }
+    }
 
     public func removeScans(_ ids: Set<String>) {
+        open()
         tables.pendingScans.removeAll { ids.contains($0.clientEventId) }
         commit()
     }
 
     /// Returns true when the scan was still waiting (undo while offline).
     public func removeScanIfPending(_ id: String) -> Bool {
+        open()
         let before = tables.pendingScans.count
         tables.pendingScans.removeAll { $0.clientEventId == id }
         let removed = tables.pendingScans.count < before
@@ -91,13 +115,18 @@ public actor LocalStore {
     // MARK: pending_item_changes
 
     public func addChange(_ change: ItemChange) {
+        open()
         tables.pendingItemChanges.append(change)
         commit()
     }
 
-    public func pendingChanges() -> [ItemChange] { tables.pendingItemChanges }
+    public func pendingChanges() -> [ItemChange] {
+        open()
+        return tables.pendingItemChanges
+    }
 
     public func removeChanges(for itemId: String) {
+        open()
         tables.pendingItemChanges.removeAll { $0.itemId == itemId }
         commit()
     }
@@ -105,6 +134,7 @@ public actor LocalStore {
     /// Removes the first `count` queued changes of an item (the ones a flush
     /// sent). Later changes were appended behind them and stay queued.
     public func removeChanges(for itemId: String, first count: Int) {
+        open()
         var left = count
         tables.pendingItemChanges.removeAll { change in
             guard left > 0, change.itemId == itemId else { return false }
@@ -116,6 +146,7 @@ public actor LocalStore {
 
     /// Moves the remaining changes of an item onto the server version just received.
     public func rebaseChanges(for itemId: String, version: Int) {
+        open()
         for i in tables.pendingItemChanges.indices where tables.pendingItemChanges[i].itemId == itemId {
             tables.pendingItemChanges[i].baseVersion = version
         }
@@ -126,6 +157,7 @@ public actor LocalStore {
     /// copy), applies the edited fields and queues one change. Returns false
     /// when nothing changed or the item is unknown.
     public func applyLocal(itemId: String, status: ItemStatus?, quantity: Int?, name: String?, changedAt: Double) -> Bool {
+        open()
         guard var item = tables.cachedItems[itemId] else { return false }
         let st = status.flatMap { $0 == item.status ? nil : $0 }
         let q = quantity.flatMap { $0 == item.quantity ? nil : $0 }
@@ -146,6 +178,7 @@ public actor LocalStore {
     /// Writes server state and re-applies changes still queued for those
     /// items, so a sync answer or live event never reverts an unsent tap.
     public func upsertKeepingLocal(_ items: [CachedItem]) {
+        open()
         guard !items.isEmpty else { return }
         for item in items { tables.cachedItems[item.id] = item }
         reapplyPending(Set(items.map(\.id)))
@@ -154,6 +187,7 @@ public actor LocalStore {
 
     /// Re-applies queued changes (all items when `ids` is nil).
     public func reapplyPendingChanges(_ ids: Set<String>? = nil) {
+        open()
         reapplyPending(ids)
         commit()
     }
@@ -172,55 +206,80 @@ public actor LocalStore {
 
     // MARK: cached_items
 
-    public func items(in listId: String) -> [CachedItem] { tables.cachedItems.values.filter { $0.listId == listId } }
+    public func items(in listId: String) -> [CachedItem] {
+        open()
+        return tables.cachedItems.values.filter { $0.listId == listId }
+    }
 
-    public func item(_ id: String) -> CachedItem? { tables.cachedItems[id] }
+    public func item(_ id: String) -> CachedItem? {
+        open()
+        return tables.cachedItems[id]
+    }
 
     public func upsert(_ items: [CachedItem]) {
+        open()
         for item in items { tables.cachedItems[item.id] = item }
         commit()
     }
 
     public func deleteItems(_ ids: [String]) {
+        open()
         for id in ids { tables.cachedItems[id] = nil }
         commit()
     }
 
     public func replaceItems(in listId: String, with items: [CachedItem]) {
+        open()
         tables.cachedItems = tables.cachedItems.filter { $0.value.listId != listId }
         for item in items { tables.cachedItems[item.id] = item }
         commit()
     }
 
-    public func openCount() -> Int { tables.cachedItems.values.filter { $0.status == .open }.count }
+    public func openCount() -> Int {
+        open()
+        return tables.cachedItems.values.filter { $0.status == .open }.count
+    }
 
     // MARK: cached_products
 
-    public func product(_ ean: String) -> CachedProduct? { tables.cachedProducts[ean] }
+    public func product(_ ean: String) -> CachedProduct? {
+        open()
+        return tables.cachedProducts[ean]
+    }
 
     public func upsert(product: CachedProduct) {
+        open()
         tables.cachedProducts[product.ean] = product
         commit()
     }
 
     // MARK: cursors and lists
 
-    public func cursor(_ listId: String) -> String? { tables.cursors[listId] }
+    public func cursor(_ listId: String) -> String? {
+        open()
+        return tables.cursors[listId]
+    }
 
     public func setCursor(_ listId: String, _ cursor: String?) {
+        open()
         tables.cursors[listId] = cursor
         commit()
     }
 
-    public func lists() -> [ListInfo] { tables.lists }
+    public func lists() -> [ListInfo] {
+        open()
+        return tables.lists
+    }
 
     public func setLists(_ lists: [ListInfo]) {
+        open()
         tables.lists = lists
         commit()
     }
 
     /// Sign-out, account deletion, household change.
     public func clearAll() {
+        open()
         tables = Tables()
         commit()
     }

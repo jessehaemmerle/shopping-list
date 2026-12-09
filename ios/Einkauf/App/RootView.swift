@@ -1,9 +1,10 @@
 import SwiftUI
 
 struct RootView: View {
-    @EnvironmentObject private var app: AppModel
+    @Environment(AppModel.self) private var app
 
     var body: some View {
+        @Bindable var app = app
         Group {
             switch app.state {
             case .loading:
@@ -23,7 +24,7 @@ struct RootView: View {
 }
 
 private struct MainTabs: View {
-    @ObservedObject var app: AppModel
+    @Bindable var app: AppModel
 
     var body: some View {
         TabView(selection: $app.tab) {

@@ -6,7 +6,7 @@ import PackageDescription
 // Nothing in this package is written by hand except the transport setup.
 let package = Package(
     name: "APIClient",
-    platforms: [.iOS(.v16), .macOS(.v13)],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "APIClient", targets: ["APIClient"])],
     dependencies: [
         .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.10.0"),
