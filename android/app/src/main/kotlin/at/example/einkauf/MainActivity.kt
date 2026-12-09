@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -102,8 +103,8 @@ class MainActivity : ComponentActivity() {
 fun EinkaufRoot(app: AppViewModel, sources: BarcodeSourceFactory, onReady: () -> Unit) {
     val root by app.root.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    LaunchedEffect(Unit) { app.signedOut.collect { snackbar.showSnackbar(context.getString(R.string.signed_out)) } }
+    val resources = LocalResources.current
+    LaunchedEffect(Unit) { app.signedOut.collect { snackbar.showSnackbar(resources.getString(R.string.signed_out)) } }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         // consumeWindowInsets: the nested Scaffolds must not add the system bars a second time.

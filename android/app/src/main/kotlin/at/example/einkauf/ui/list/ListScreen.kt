@@ -50,7 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -85,7 +85,7 @@ fun ListScreen(viewModel: ListViewModel, onUnknownProducts: () -> Unit, modifier
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CachedItem?>(null) }
     val snackbar = remember { SnackbarHostState() }
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     // SSE only while the list is on screen and the app is in the foreground.
@@ -95,7 +95,7 @@ fun ListScreen(viewModel: ListViewModel, onUnknownProducts: () -> Unit, modifier
     LaunchedEffect(Unit) {
         viewModel.errors.collect { e ->
             val res = if (e is DeleteNeedsNetwork) R.string.list_delete_needs_network else e.messageRes()
-            snackbar.showSnackbar(context.getString(res))
+            snackbar.showSnackbar(resources.getString(res))
         }
     }
 
