@@ -2,9 +2,9 @@
 
 Was nicht ins Repo gehört (Signierung, Schlüssel, `google-services.json`) und
 was vor dem ersten Release einmal von Hand zu tun ist. App-Name
-„Piepliste“, IDs `at.piepliste.app`, Domain `piepliste.at`, Kontakt
-`kontakt@piepliste.at` (siehe `docs/DECISIONS.md`). Die Domain muss vor dem
-Release registriert sein, sonst funktionieren Einladungslinks und App Links nicht.
+„Piepliste“, IDs `at.piepliste.app`. Das Backend läuft vorerst unter
+`https://fehlt.haemmerle.cloud` (API, Web-Fallback, Einladungslinks); die Apps
+verwenden diese Adresse im Release-Build (siehe `docs/DECISIONS.md`).
 
 ## 1. Entwicklung lokal
 
@@ -59,14 +59,14 @@ cd backend && pnpm install && pnpm db:migrate && pnpm dev
 
 ## 6. Universal Links / App Links (Einladungslinks)
 
-Einladungslinks haben die Form `https://piepliste.at/join/CODE`. Ohne die folgenden
+Einladungslinks haben die Form `https://fehlt.haemmerle.cloud/join/CODE`. Ohne die folgenden
 Dateien öffnen sie die Web-Seite mit dem Code (funktioniert immer); mit ihnen direkt die App.
 
-- iOS: `https://piepliste.at/.well-known/apple-app-site-association`
+- iOS: `https://fehlt.haemmerle.cloud/.well-known/apple-app-site-association`
   ```json
   {"applinks":{"details":[{"appIDs":["TEAMID.at.piepliste.app"],"components":[{"/":"/join/*"}]}]}}
   ```
-- Android: `https://piepliste.at/.well-known/assetlinks.json` mit dem SHA-256 des
+- Android: `https://fehlt.haemmerle.cloud/.well-known/assetlinks.json` mit dem SHA-256 des
   App-Signaturschlüssels aus der Play Console.
 
 Beide Dateien am Reverse Proxy ausliefern (`Content-Type: application/json`).
@@ -77,7 +77,7 @@ Nichts davon wird automatisch veröffentlicht.
 
 - **App Store Connect**: App anlegen (Name, Bundle-ID), Kategorie „Essen und Trinken“,
   Datenschutzangaben: E-Mail, Name (Konto), Produktinteraktion (Scans) — mit dem Konto verknüpft,
-  kein Tracking. Kamera: nur Barcodes, keine Bilder. Datenschutz-URL `https://piepliste.at/datenschutz`.
+  kein Tracking. Kamera: nur Barcodes, keine Bilder. Datenschutz-URL `https://fehlt.haemmerle.cloud/datenschutz`.
   Screenshots: 6,9" und 6,5". Export Compliance: nur Standard-HTTPS (`ITSAppUsesNonExemptEncryption = false`).
 - **Play Console**: App anlegen, Data-Safety-Formular entsprechend, Zielgruppe ab 18,
   Datenschutz-URL wie oben, Berechtigung Kamera begründen.
@@ -92,6 +92,17 @@ Nichts davon wird automatisch veröffentlicht.
   einen geschlossenen Test mit Testern über 14 Tage vor der Produktion.
 
 ## 9. Backend-Betrieb
+
+### Laufender Betrieb (fehlt.haemmerle.cloud)
+
+- Stack: `deploy/compose.yaml` (Backend + PostgreSQL 18), Compose-Projekt `piepliste`.
+  Secrets in `deploy/.env` (Rechte 600, gitignored; Vorlage `deploy/env.example`).
+- Start/Update: `cd deploy && sudo docker compose up -d --build` (Migrationen laufen beim Start).
+- Das Backend lauscht nur auf `127.0.0.1:18120`; die Datenbank hat keinen Port und kein Internet.
+- TLS und öffentliche Adresse: Caddy der Agent-Suite, Datei
+  `~/agent-suite/proxy/sites/piepliste.caddy`. Neue Seiten wirken erst nach einem Neustart des
+  Proxys (`sudo docker restart agent-suite-proxy`, wenige Sekunden Unterbrechung für alle Seiten).
+- Push ist aus, bis APNs-/FCM-Schlüssel hinterlegt sind (Abschnitte 3 und 4).
 
 - Docker-Image: `docker build -t einkauf-backend backend/`; Container mit `.env`-Werten aus der
   Server-Umgebung, PostgreSQL 18, TLS am Reverse Proxy, `TRUST_PROXY=true` nur dahinter.

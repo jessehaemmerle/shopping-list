@@ -191,3 +191,17 @@ Liste sichtbar. Server-Antworten, SSE-Events und Scan-Ergebnisse wenden noch
 nicht gesendete lokale Änderungen erneut an. Ein Rückgängig für einen Scan,
 dessen Anfrage das Gerät schon verlassen hat (Antwort evtl. verloren), geht
 immer an den Server, nie nur lokal.
+
+## 2026-12-09 — Betrieb vorerst unter fehlt.haemmerle.cloud
+
+Auf Wunsch des Owners läuft das Backend „aktuell mal“ unter `https://fehlt.haemmerle.cloud`
+auf dem eigenen Server statt unter `piepliste.at`.
+
+- Stack `deploy/compose.yaml`: Backend und PostgreSQL in einem eigenen Compose-Projekt,
+  Datenbank nur im internen Netz, Backend nur auf `127.0.0.1:18120`, Dateisystem schreibgeschützt,
+  ohne Capabilities, 512 MB Speichergrenze. TLS macht der vorhandene Caddy der Agent-Suite.
+- Die Apps verwenden die Adresse im Release-Build; Einladungslinks (`APP_BASE_URL`) und
+  Universal/App Links zeigen auf sie. App-Name und IDs (`at.piepliste.app`) bleiben.
+- `OFF_USER_AGENT` nennt die Website statt einer E-Mail-Adresse (keine Kontaktadresse festgelegt).
+- Push bleibt aus, bis Schlüssel hinterlegt sind. Die Datenbank ist noch nicht im Backup der
+  Agent-Suite.

@@ -1,0 +1,65 @@
+# Production stack on one host: backend + PostgreSQL behind an existing reverse proxy.
+#
+#   cd deploy && cp env.example .env   # fill in the values (never commit .env)
+#   docker compose up -d --build
+#
+# The backend publishes only on 127.0.0.1 (BACKEND_PORT); the reverse proxy terminates
+# TLS and forwards to it (docs/SETUP.md). The database has no published port and sits on
+# an internal network without internet access. Migrations run when the backend starts.
+name: piepliste
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: piepliste
+      POSTGRES_DB: piepliste
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U piepliste -d piepliste"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    security_opt: [no-new-privileges:true]
+
+  backend:
+    build: ../backend
+    image: piepliste-backend:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://piepliste:${DB_PASSWORD}@db:5432/piepliste
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in deploy/.env}
+      APP_BASE_URL: ${APP_BASE_URL:?set APP_BASE_URL in deploy/.env}
+      OFF_USER_AGENT: ${OFF_USER_AGENT:?set OFF_USER_AGENT in deploy/.env}
+      # Only the reverse proxy reaches the port, and it sets X-Forwarded-For itself.
+      TRUST_PROXY: "true"
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_PRIVATE_KEY: ${APNS_PRIVATE_KEY:-}
+      APNS_SANDBOX: ${APNS_SANDBOX:-true}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-18120}:3000"
+    # internal: database; default: Open Food Facts and push services.
+    networks: [internal, default]
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+
+networks:
+  internal:
+    internal: true
+
+volumes:
+  db-data:

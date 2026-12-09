@@ -76,7 +76,7 @@ RELEASE = dict(COMMON, **{
     "DEBUG_INFORMATION_FORMAT": "dwarf-with-dsym",
     "SWIFT_COMPILATION_MODE": "wholemodule",
     "VALIDATE_PRODUCT": "YES",
-    "EINKAUF_API_URL": "https://piepliste.at",
+    "EINKAUF_API_URL": "https://fehlt.haemmerle.cloud",
 })
 
 TARGET_SETTINGS = {

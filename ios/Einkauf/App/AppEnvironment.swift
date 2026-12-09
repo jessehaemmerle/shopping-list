@@ -71,8 +71,8 @@ final class AppEnvironment {
 enum AppConfig {
     /// From Info.plist (`EinkaufAPIURL`, set per build configuration).
     static var apiURL: URL {
-        let raw = Bundle.main.object(forInfoDictionaryKey: "EinkaufAPIURL") as? String ?? "https://piepliste.at"
-        return URL(string: raw) ?? URL(string: "https://piepliste.at")!
+        let raw = Bundle.main.object(forInfoDictionaryKey: "EinkaufAPIURL") as? String ?? "https://fehlt.haemmerle.cloud"
+        return URL(string: raw) ?? URL(string: "https://fehlt.haemmerle.cloud")!
     }
 
     static var privacyURL: URL { apiURL.appendingPathComponent("datenschutz") }

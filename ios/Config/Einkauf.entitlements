@@ -7,7 +7,7 @@
 	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:piepliste.at</string>
+		<string>applinks:fehlt.haemmerle.cloud</string>
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
