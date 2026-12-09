@@ -36,15 +36,27 @@
 | Android App-ViewModels (9 Tests), komplette App + Instrumentation-Tests kompilieren | grün (Harness) |
 | iOS-Pakete mit Swift 6.2.4 unter Linux: `EinkaufCore` (7 Tests), `APIClient` (generiert + kompiliert), `EinkaufData` (20 Tests: SyncEngine 14, SessionStore 3, Banner-Regeln 3), 5 Wiederholungen, ThreadSanitizer | grün |
 
+### Geprüft in der CI (GitHub Actions, Lauf vom 2026-12-09, Commit `ceaf38b`)
+
+| Job | Ergebnis |
+| --- | --- |
+| `backend` (PostgreSQL-Service, Lint, Typecheck, Tests, Build, Audit) | grün |
+| `android` (`lintDebug`, `testDebugUnitTest` mit AGP, `compileSdk` 37.2) | grün |
+| `ios-packages` (Swift 6.2 unter Linux) | grün |
+| `ios` (macos-15, Xcode 16.4: App, Widget, 8 Unit-Tests inkl. 3 SwiftData-Tests, XCUITest `ScanBannerUITests`) | grün |
+
+Bis dahin in der CI behoben: drei Swift-6-Fehler (typisierte Fehler in Closures,
+`BGTask` und AVFoundation-Objekte über Isolationsgrenzen), `compileSdk` 37.2 für
+OkHttp 5.5 und Compose 1.13, zwei Lint-Fehler (`LocalResources` statt `LocalContext`).
+
 ### Offen / nicht geprüft
 
-- **iOS-App, Widget, `EinkaufTests` (inkl. SwiftData-Tests) und XCUITests** brauchen macOS/Xcode
-  und wurden hier nicht gebaut; die Umstellung auf iOS 17 (`@Observable`, SwiftData) ist dort
-  zum ersten Mal zu prüfen. Erste Prüfung ist der CI-Job `ios` (macos-15). Die Pakete darunter sind unter Linux
-  kompiliert und getestet (dabei ein Linux-Fix in `Transport.swift`).
-- **Android mit AGP** (Lint, KSP für Room/Hilt, `testDebugUnitTest`) braucht akzeptierte
-  SDK-Lizenzen: `sdkmanager --licenses` einmal selbst ausführen.
-- **Instrumentation-/UI-Tests** (Compose `ScanBannerUiTest`, XCUITest) brauchen Emulator/Simulator.
+- **Android-Build auf der Entwicklungsmaschine:** Die Lizenzdatei aus dem Ubuntu-Paket
+  (`/usr/lib/android-sdk`, Stand 2024) deckt die aktuelle SDK-Lizenz nicht ab. Einmal selbst
+  ausführen: `~/.local/opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses`.
+  In der CI ist das nicht nötig.
+- **Android-Instrumentation-Tests** (Compose `ScanBannerUiTest`) brauchen einen Emulator und laufen
+  noch nirgends; die XCUITests laufen in der CI.
 - Phase-4-Kriterium „Scan auf Gerät A erscheint in < 2 s auf Gerät B“ ist nur
   Backend↔Android-Client gemessen (39 ms), nicht auf zwei echten Geräten.
 
