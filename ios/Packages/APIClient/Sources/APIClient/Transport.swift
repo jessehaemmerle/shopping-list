@@ -56,7 +56,10 @@ public enum APIFactory {
         let session = URLSessionConfiguration.default
         // For the SSE client this must exceed the 20 s ping interval.
         session.timeoutIntervalForRequest = idleTimeout
+        #if !canImport(FoundationNetworking)
+        // Fail fast offline (the offline queue retries); read-only in swift-corelibs-foundation.
         session.waitsForConnectivity = false
+        #endif
         return Client(
             serverURL: baseURL,
             configuration: configuration,
