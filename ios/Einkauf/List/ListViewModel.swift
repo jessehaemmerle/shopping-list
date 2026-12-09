@@ -101,8 +101,9 @@ final class ListViewModel {
         Task {
             do {
                 try await repo.delete(item)
-            } catch let error {
-                self.error = error == .network ? String(localized: "list_delete_needs_network") : ErrorText.text(error)
+            } catch {
+                // Typed throws are not inferred inside the Task closure: `error` is `any Error`.
+                self.error = (error as? RemoteError) == .network ? String(localized: "list_delete_needs_network") : ErrorText.text(error)
             }
         }
     }
