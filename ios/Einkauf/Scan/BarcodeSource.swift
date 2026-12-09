@@ -204,12 +204,14 @@ private struct CaptureSessionView: UIViewRepresentable {
         }
 
         nonisolated func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
+            // Only Sendable values cross into the main-actor closure.
+            let codes: [DetectedBarcode] = metadataObjects.compactMap { object in
+                guard let code = object as? AVMetadataMachineReadableCodeObject, let value = code.stringValue else { return nil }
+                return DetectedBarcode(raw: value, symbology: Self.symbology(code.type))
+            }
             // Delivered on the main queue (setMetadataObjectsDelegate above).
             MainActor.assumeIsolated {
-                for case let code as AVMetadataMachineReadableCodeObject in metadataObjects {
-                    guard let value = code.stringValue else { continue }
-                    onDetect(DetectedBarcode(raw: value, symbology: Self.symbology(code.type)))
-                }
+                for code in codes { onDetect(code) }
             }
         }
 
