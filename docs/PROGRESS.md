@@ -34,13 +34,13 @@
 | Android `:core` (13 Tests) im echten Gradle-Projekt | grün |
 | Android `:data` (16 Tests, davon 4 gegen das echte Backend: 10 Offline-Scans → genau 10 Events, Konflikt, SSE-Latenz, Delta-Sync; Tap während laufender Anfrage) | grün (Harness, siehe DECISIONS.md) |
 | Android App-ViewModels (9 Tests), komplette App + Instrumentation-Tests kompilieren | grün (Harness) |
+| iOS-Pakete mit Swift 6.2.4 unter Linux: `EinkaufCore` (7 Tests), `APIClient` (generiert + kompiliert), `EinkaufData` (20 Tests: SyncEngine 14, SessionStore 3, Banner-Regeln 3), 5 Wiederholungen, ThreadSanitizer | grün |
 
 ### Offen / nicht geprüft
 
-- **iOS wurde nicht kompiliert** (kein macOS/Xcode, kein Swift auf der Maschine). Erste Prüfung
-  ist der CI-Lauf (`ios-packages` unter Linux, `ios` auf macOS). Mit Compilerfehlern im ersten
-  Lauf ist zu rechnen; die Generator-Konventionen (Namen, Optionals, `textEventStream`) sind am
-  Generator-Quellcode geprüft.
+- **iOS-App, Widget, `EinkaufTests` und XCUITests** brauchen macOS/Xcode und wurden hier nicht
+  gebaut. Erste Prüfung ist der CI-Job `ios` (macos-15). Die Pakete darunter sind unter Linux
+  kompiliert und getestet (dabei ein Linux-Fix in `Transport.swift`).
 - **Android mit AGP** (Lint, KSP für Room/Hilt, `testDebugUnitTest`) braucht akzeptierte
   SDK-Lizenzen: `sdkmanager --licenses` einmal selbst ausführen.
 - **Instrumentation-/UI-Tests** (Compose `ScanBannerUiTest`, XCUITest) brauchen Emulator/Simulator.
