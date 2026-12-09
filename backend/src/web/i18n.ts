@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 
 /** UI texts of the web fallback (de-AT default, English second). */
 const de = {
-  appName: "Einkauf",
+  appName: "Piepliste",
   signInTitle: "Anmelden",
   email: "E-Mail",
   password: "Passwort",
@@ -22,7 +22,7 @@ const de = {
   privacy: "Datenschutz",
   dataSource: "Produktdaten: Open Food Facts (ODbL)",
   joinTitle: "Einladung in einen Haushalt",
-  joinText: "Öffne diesen Link auf deinem Handy mit installierter Einkauf-App oder gib den Code in der App ein:",
+  joinText: "Öffne diesen Link auf deinem Handy mit installierter Piepliste-App oder gib den Code in der App ein:",
   joinOpenApp: "In der App öffnen",
   lists: "Listen",
   categories: {
@@ -42,7 +42,7 @@ const de = {
 export type Messages = typeof de;
 
 const en: Messages = {
-  appName: "Einkauf",
+  appName: "Piepliste",
   signInTitle: "Sign in",
   email: "E-mail",
   password: "Password",
@@ -62,7 +62,7 @@ const en: Messages = {
   privacy: "Privacy",
   dataSource: "Product data: Open Food Facts (ODbL)",
   joinTitle: "Invitation to a household",
-  joinText: "Open this link on your phone with the Einkauf app installed, or enter the code in the app:",
+  joinText: "Open this link on your phone with the Piepliste app installed, or enter the code in the app:",
   joinOpenApp: "Open in the app",
   lists: "Lists",
   categories: {

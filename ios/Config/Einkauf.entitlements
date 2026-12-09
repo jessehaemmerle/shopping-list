@@ -7,11 +7,11 @@
 	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:einkauf.example.at</string>
+		<string>applinks:piepliste.at</string>
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.at.example.einkauf</string>
+		<string>group.at.piepliste.app</string>
 	</array>
 </dict>
 </plist>

@@ -10,16 +10,16 @@ import org.junit.Test
 class ParsingTest {
     @Test
     fun deepLinks() {
-        assertEquals(DeepLink.Scan, parseDeepLink("einkauf", "scan", null))
-        assertEquals(DeepLink.Join("ABCDEFGH"), parseDeepLink("einkauf", "join", "/ABCDEFGH"))
-        assertEquals(DeepLink.Join("ABCD-EFGH"), parseDeepLink("https", "einkauf.example.at", "/join/ABCD-EFGH"))
-        assertNull(parseDeepLink("https", "einkauf.example.at", "/liste"))
-        assertNull(parseDeepLink("einkauf", "other", null))
+        assertEquals(DeepLink.Scan, parseDeepLink("piepliste", "scan", null))
+        assertEquals(DeepLink.Join("ABCDEFGH"), parseDeepLink("piepliste", "join", "/ABCDEFGH"))
+        assertEquals(DeepLink.Join("ABCD-EFGH"), parseDeepLink("https", "piepliste.at", "/join/ABCD-EFGH"))
+        assertNull(parseDeepLink("https", "piepliste.at", "/liste"))
+        assertNull(parseDeepLink("piepliste", "other", null))
     }
 
     @Test
     fun inviteCodesFromQrAndInput() {
-        assertEquals("ABCDEFGH", inviteCodeFrom("https://einkauf.example.at/join/ABCDEFGH"))
+        assertEquals("ABCDEFGH", inviteCodeFrom("https://piepliste.at/join/ABCDEFGH"))
         assertEquals("abcd-efgh", inviteCodeFrom("  abcd-efgh "))
     }
 }

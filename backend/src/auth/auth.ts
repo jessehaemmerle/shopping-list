@@ -93,7 +93,7 @@ function createAuth() {
   const database = ((options: BetterAuthOptions) => hashSessionTokens(base(options) as unknown as AnyAdapter)) as unknown as typeof base;
 
   return betterAuth({
-    appName: "Einkauf",
+    appName: "Piepliste",
     baseURL: env().APP_BASE_URL,
     basePath: "/v1/auth",
     secret: env().BETTER_AUTH_SECRET,

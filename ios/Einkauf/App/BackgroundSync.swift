@@ -6,7 +6,7 @@ import Network
 /// Sends queued scans and changes "sofort, sonst bei Netzrückkehr" (SPEC §7):
 /// NWPathMonitor while the app runs, BGAppRefreshTask in the background.
 enum BackgroundSync {
-    static let taskId = "at.example.einkauf.sync"
+    static let taskId = "at.piepliste.app.sync"
 
     struct Scheduler: SyncScheduler {
         func schedule() { BackgroundSync.schedule() }
@@ -46,6 +46,6 @@ final class NetworkMonitor: @unchecked Sendable {
             if satisfied, !self.wasSatisfied { onAvailable() }
             self.wasSatisfied = satisfied
         }
-        monitor.start(queue: DispatchQueue(label: "at.example.einkauf.network"))
+        monitor.start(queue: DispatchQueue(label: "at.piepliste.app.network"))
     }
 }

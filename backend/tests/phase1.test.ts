@@ -39,7 +39,7 @@ describe("Phase 1 acceptance (SPEC §10)", () => {
     expect(offRequests).toHaveLength(1);
     expect(offRequests[0]).toMatchObject({
       ean: "4012345678901",
-      userAgent: "Einkauf/1.0 (test@example.at)",
+      userAgent: "Piepliste/1.0 (test@example.at)",
       fields: "product_name,product_name_de,brands,quantity,image_front_small_url,categories_tags",
     });
   });

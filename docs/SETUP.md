@@ -1,9 +1,10 @@
 # Setup und Release
 
 Was nicht ins Repo gehört (Signierung, Schlüssel, `google-services.json`) und
-was vor dem ersten Release einmal von Hand zu tun ist. Platzhalter:
-`at.example.einkauf`, `einkauf.example.at`, `kontakt@example.at` (siehe
-`docs/DECISIONS.md`) — vor dem Release überall ersetzen.
+was vor dem ersten Release einmal von Hand zu tun ist. App-Name
+„Piepliste“, IDs `at.piepliste.app`, Domain `piepliste.at`, Kontakt
+`kontakt@piepliste.at` (siehe `docs/DECISIONS.md`). Die Domain muss vor dem
+Release registriert sein, sonst funktionieren Einladungslinks und App Links nicht.
 
 ## 1. Entwicklung lokal
 
@@ -24,9 +25,9 @@ cd backend && pnpm install && pnpm db:migrate && pnpm dev
 
 ## 2. iOS-Signierung (nicht im Repo)
 
-1. Apple Developer Program, App-ID `at.example.einkauf` mit Capabilities:
-   Push Notifications, App Groups (`group.at.example.einkauf`), Associated Domains.
-2. Zweite App-ID `at.example.einkauf.widget` mit derselben App Group.
+1. Apple Developer Program, App-ID `at.piepliste.app` mit Capabilities:
+   Push Notifications, App Groups (`group.at.piepliste.app`), Associated Domains.
+2. Zweite App-ID `at.piepliste.app.widget` mit derselben App Group.
 3. In Xcode bei beiden Targets das Team wählen („Automatically manage signing“).
    `DEVELOPMENT_TEAM` nicht committen (lokal oder per `xcodebuild DEVELOPMENT_TEAM=…`).
 4. Release: in `ios/Config/Einkauf.entitlements` `aps-environment` auf `production`
@@ -37,12 +38,12 @@ cd backend && pnpm install && pnpm db:migrate && pnpm dev
 1. developer.apple.com → Keys → neuer Schlüssel mit „Apple Push Notifications service“.
 2. `.p8` herunterladen und **nur auf dem Server** ablegen (z. B. `/etc/einkauf/apns.p8`, Rechte 600).
 3. In `backend/.env.local` bzw. der Server-Umgebung: `APNS_KEY_ID`, `APNS_TEAM_ID`,
-   `APNS_BUNDLE_ID=at.example.einkauf`, `APNS_PRIVATE_KEY_PATH`, `APNS_SANDBOX=false` für TestFlight/App Store.
+   `APNS_BUNDLE_ID=at.piepliste.app`, `APNS_PRIVATE_KEY_PATH`, `APNS_SANDBOX=false` für TestFlight/App Store.
 4. Beim Start loggt das Backend `[jobs] started (apns: on, …)`.
 
 ## 4. FCM (Android-Push)
 
-1. Firebase-Projekt anlegen, Android-App `at.example.einkauf` hinzufügen.
+1. Firebase-Projekt anlegen, Android-App `at.piepliste.app` hinzufügen.
 2. `google-services.json` nach `android/app/` legen — ist in `.gitignore`. Nur mit dieser Datei
    wird das Google-Services-Plugin angewendet und `BuildConfig.PUSH_ENABLED = true`.
 3. Für das Backend ein Service-Account-JSON mit der Rolle „Firebase Cloud Messaging API Admin“
@@ -58,14 +59,14 @@ cd backend && pnpm install && pnpm db:migrate && pnpm dev
 
 ## 6. Universal Links / App Links (Einladungslinks)
 
-Einladungslinks haben die Form `https://einkauf.example.at/join/CODE`. Ohne die folgenden
+Einladungslinks haben die Form `https://piepliste.at/join/CODE`. Ohne die folgenden
 Dateien öffnen sie die Web-Seite mit dem Code (funktioniert immer); mit ihnen direkt die App.
 
-- iOS: `https://einkauf.example.at/.well-known/apple-app-site-association`
+- iOS: `https://piepliste.at/.well-known/apple-app-site-association`
   ```json
-  {"applinks":{"details":[{"appIDs":["TEAMID.at.example.einkauf"],"components":[{"/":"/join/*"}]}]}}
+  {"applinks":{"details":[{"appIDs":["TEAMID.at.piepliste.app"],"components":[{"/":"/join/*"}]}]}}
   ```
-- Android: `https://einkauf.example.at/.well-known/assetlinks.json` mit dem SHA-256 des
+- Android: `https://piepliste.at/.well-known/assetlinks.json` mit dem SHA-256 des
   App-Signaturschlüssels aus der Play Console.
 
 Beide Dateien am Reverse Proxy ausliefern (`Content-Type: application/json`).
@@ -76,7 +77,7 @@ Nichts davon wird automatisch veröffentlicht.
 
 - **App Store Connect**: App anlegen (Name, Bundle-ID), Kategorie „Essen und Trinken“,
   Datenschutzangaben: E-Mail, Name (Konto), Produktinteraktion (Scans) — mit dem Konto verknüpft,
-  kein Tracking. Kamera: nur Barcodes, keine Bilder. Datenschutz-URL `https://einkauf.example.at/datenschutz`.
+  kein Tracking. Kamera: nur Barcodes, keine Bilder. Datenschutz-URL `https://piepliste.at/datenschutz`.
   Screenshots: 6,9" und 6,5". Export Compliance: nur Standard-HTTPS (`ITSAppUsesNonExemptEncryption = false`).
 - **Play Console**: App anlegen, Data-Safety-Formular entsprechend, Zielgruppe ab 18,
   Datenschutz-URL wie oben, Berechtigung Kamera begründen.

@@ -5,11 +5,11 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must have at least 32 characters"),
   APP_BASE_URL: z.url().default("http://localhost:3000"),
-  OFF_USER_AGENT: z.string().min(1).default("Einkauf/1.0 (kontakt@example.at)"),
+  OFF_USER_AGENT: z.string().min(1).default("Piepliste/1.0 (kontakt@piepliste.at)"),
   OFF_BASE_URL: z.url().default("https://world.openfoodfacts.org"),
   APNS_KEY_ID: z.string().optional(),
   APNS_TEAM_ID: z.string().optional(),
-  APNS_BUNDLE_ID: z.string().default("at.example.einkauf"),
+  APNS_BUNDLE_ID: z.string().default("at.piepliste.app"),
   APNS_PRIVATE_KEY: z.string().optional(),
   APNS_PRIVATE_KEY_PATH: z.string().optional(),
   APNS_SANDBOX: z

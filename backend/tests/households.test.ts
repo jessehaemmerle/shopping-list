@@ -14,7 +14,7 @@ describe("households and invites", () => {
     const invite = await call("POST", "/v1/households/invites", { token: owner.token });
     expect(invite.status).toBe(201);
     expect(invite.body.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
-    expect(invite.body.url).toBe(`https://einkauf.example.at/join/${invite.body.code}`);
+    expect(invite.body.url).toBe(`https://piepliste.at/join/${invite.body.code}`);
     const days = (new Date(invite.body.expires_at).getTime() - Date.now()) / 86_400_000;
     expect(days).toBeGreaterThan(6.99);
     expect(days).toBeLessThan(7.01);

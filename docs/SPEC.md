@@ -167,8 +167,8 @@ Beide Apps haben dieselben vier Tabs: **Scannen** (Start), **Liste**, **Verlauf*
 
 **Schnellstart:**
 
-- iOS: Home-Screen-Quick-Action „Scannen“, App Intent `ScanIntent` (Siri: „In Einkauf scannen“), Widget (WidgetKit) mit Anzahl offener Artikel und Scan-Knopf (Deep Link `einkauf://scan`).
-- Android: Static App Shortcut „Scannen“, Glance-Widget mit Anzahl offener Artikel und Scan-Knopf (Deep Link `einkauf://scan`).
+- iOS: Home-Screen-Quick-Action „Scannen“, App Intent `ScanIntent` (Siri: „In Piepliste scannen“), Widget (WidgetKit) mit Anzahl offener Artikel und Scan-Knopf (Deep Link `piepliste://scan`).
+- Android: Static App Shortcut „Scannen“, Glance-Widget mit Anzahl offener Artikel und Scan-Knopf (Deep Link `piepliste://scan`).
 
 **Barrierefreiheit:** Dynamic Type / Schriftgröße bis XXL ohne abgeschnittene Texte, VoiceOver/TalkBack-Labels für alle Bedienelemente, Kontrast ≥ 4,5:1, Banner zusätzlich als Ansage.
 
@@ -241,6 +241,9 @@ Jede Phase endet mit allen grünen Befehlen aus CLAUDE.md und einem Eintrag in `
 - Fertig, wenn: Checkliste in `docs/SETUP.md` vollständig und alle Tests grün sind.
 
 ## 11. Offene Punkte (vor Beginn klären)
+
+Entschieden am 2026-12-09 (`docs/DECISIONS.md`): App-Name „Piepliste“, Bundle-/Application-ID
+`at.piepliste.app`, Kontakt `kontakt@piepliste.at`, Domain `piepliste.at`. Hosting-Ziel ist weiter offen.
 
 - App-Name, Bundle-ID / Application-ID (Platzhalter: `at.example.einkauf`)
 - Kontakt-E-Mail für `OFF_USER_AGENT`

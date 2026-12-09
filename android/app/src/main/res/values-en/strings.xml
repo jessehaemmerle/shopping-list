@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Einkauf</string>
+    <string name="app_name">Piepliste</string>
     <string name="tab_scan">Scan</string>
     <string name="tab_list">List</string>
     <string name="tab_history">History</string>
@@ -23,7 +23,7 @@
     <string name="household_join">Join</string>
     <string name="household_scan_qr">Scan QR code</string>
     <string name="camera_permission_title">Camera for barcodes</string>
-    <string name="camera_permission_text">Einkauf uses the camera to read barcodes. Images are never stored and never leave your phone – only the barcode number is sent.</string>
+    <string name="camera_permission_text">Piepliste uses the camera to read barcodes. Images are never stored and never leave your phone – only the barcode number is sent.</string>
     <string name="camera_permission_allow">Allow camera</string>
     <string name="camera_permission_denied">Without the camera you can enter barcodes with “Type EAN”. You can change the permission in system settings.</string>
     <string name="open_system_settings">Open system settings</string>
@@ -135,7 +135,7 @@
     <string name="shortcut_scan_short">Scan</string>
     <string name="shortcut_scan_long">Scan barcode</string>
     <string name="notifications_permission_title">Notifications</string>
-    <string name="notifications_permission_text">Einkauf lets you know when someone in your household adds something to the list – at most once every 5 minutes.</string>
+    <string name="notifications_permission_text">Piepliste lets you know when someone in your household adds something to the list – at most once every 5 minutes.</string>
     <string name="notifications_permission_allow">Allow</string>
     <string name="notifications_permission_later">Later</string>
 </resources>

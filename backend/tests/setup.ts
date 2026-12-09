@@ -5,8 +5,8 @@ import { offRequests, offServer } from "./off-mock";
 loadEnvFiles();
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 process.env.BETTER_AUTH_SECRET ??= "test-secret-test-secret-test-secret-1234";
-process.env.OFF_USER_AGENT = "Einkauf/1.0 (test@example.at)";
-process.env.APP_BASE_URL = "https://einkauf.example.at";
+process.env.OFF_USER_AGENT = "Piepliste/1.0 (test@example.at)";
+process.env.APP_BASE_URL = "https://piepliste.at";
 process.env.JOBS_ENABLED = "false";
 
 const { resetDatabase } = await import("./db");

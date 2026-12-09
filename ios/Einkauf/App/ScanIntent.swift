@@ -8,7 +8,7 @@ struct ScanIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        if let url = URL(string: "einkauf://scan") {
+        if let url = URL(string: "piepliste://scan") {
             await UIApplication.shared.open(url)
         }
         return .result()

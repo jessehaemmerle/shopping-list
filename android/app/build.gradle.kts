@@ -16,7 +16,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "at.example.einkauf"
+        applicationId = "at.piepliste.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

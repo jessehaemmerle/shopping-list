@@ -84,12 +84,12 @@ final class ScanViewModelTests: XCTestCase {
     }
 
     func testDeepLinks() {
-        XCTAssertEqual(DeepLink.parse(URL(string: "einkauf://scan")!), .scan)
-        XCTAssertEqual(DeepLink.parse(URL(string: "einkauf://join/ABCD2345")!), .join(code: "ABCD2345"))
-        XCTAssertEqual(DeepLink.parse(URL(string: "https://einkauf.example.at/join/ABCD2345")!), .join(code: "ABCD2345"))
-        XCTAssertNil(DeepLink.parse(URL(string: "https://einkauf.example.at/liste")!))
+        XCTAssertEqual(DeepLink.parse(URL(string: "piepliste://scan")!), .scan)
+        XCTAssertEqual(DeepLink.parse(URL(string: "piepliste://join/ABCD2345")!), .join(code: "ABCD2345"))
+        XCTAssertEqual(DeepLink.parse(URL(string: "https://piepliste.at/join/ABCD2345")!), .join(code: "ABCD2345"))
+        XCTAssertNil(DeepLink.parse(URL(string: "https://piepliste.at/liste")!))
         XCTAssertEqual(InviteCode.from(" abcd-2345 "), "ABCD2345")
-        XCTAssertEqual(InviteCode.from("https://einkauf.example.at/join/abcd2345"), "ABCD2345")
+        XCTAssertEqual(InviteCode.from("https://piepliste.at/join/abcd2345"), "ABCD2345")
         XCTAssertNil(InviteCode.from("ABC"))
     }
 }

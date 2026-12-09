@@ -18,7 +18,7 @@ final class AppEnvironment {
     let barcodeSources: any BarcodeSourceFactory
     let feedback: any ScanFeedback
 
-    nonisolated static let appGroup = "group.at.example.einkauf"
+    nonisolated static let appGroup = "group.at.piepliste.app"
 
     init(
         api: (any RemoteAPI)? = nil,
@@ -71,15 +71,15 @@ final class AppEnvironment {
 enum AppConfig {
     /// From Info.plist (`EinkaufAPIURL`, set per build configuration).
     static var apiURL: URL {
-        let raw = Bundle.main.object(forInfoDictionaryKey: "EinkaufAPIURL") as? String ?? "https://einkauf.example.at"
-        return URL(string: raw) ?? URL(string: "https://einkauf.example.at")!
+        let raw = Bundle.main.object(forInfoDictionaryKey: "EinkaufAPIURL") as? String ?? "https://piepliste.at"
+        return URL(string: raw) ?? URL(string: "https://piepliste.at")!
     }
 
     static var privacyURL: URL { apiURL.appendingPathComponent("datenschutz") }
 
     static var userAgent: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        return "Einkauf-iOS/\(version)"
+        return "Piepliste-iOS/\(version)"
     }
 
     static var isUITest: Bool { ProcessInfo.processInfo.arguments.contains("-uiTest") }

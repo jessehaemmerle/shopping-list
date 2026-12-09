@@ -3,7 +3,7 @@ import "./globals.css";
 import { messages } from "@/src/web/i18n";
 
 export const metadata: Metadata = {
-  title: "Einkauf",
+  title: "Piepliste",
   description: "Gemeinsame Einkaufsliste",
   robots: { index: false, follow: false },
 };

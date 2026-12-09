@@ -9,7 +9,7 @@ struct OpenItemsEntry: TimelineEntry {
 }
 
 struct OpenItemsProvider: TimelineProvider {
-    static let appGroup = "group.at.example.einkauf"
+    static let appGroup = "group.at.piepliste.app"
 
     func placeholder(in context: Context) -> OpenItemsEntry { OpenItemsEntry(date: Date(), openCount: 3) }
 
@@ -41,7 +41,7 @@ struct OpenItemsView: View {
                     Text("\(entry.openCount)").font(.caption2.bold())
                 }
             }
-            .widgetURL(URL(string: "einkauf://scan"))
+            .widgetURL(URL(string: "piepliste://scan"))
             .accessibilityLabel(Text("widget_scan"))
             .containerBackground(.fill.tertiary, for: .widget)
         } else {
@@ -56,7 +56,7 @@ struct OpenItemsView: View {
                 .font(.title2.bold())
                 .minimumScaleFactor(0.6)
             Spacer(minLength: 0)
-            Link(destination: URL(string: "einkauf://scan")!) {
+            Link(destination: URL(string: "piepliste://scan")!) {
                 Label(String(localized: "widget_scan"), systemImage: "barcode.viewfinder")
                     .font(.footnote.weight(.semibold))
                     .padding(.vertical, 6)
@@ -67,7 +67,7 @@ struct OpenItemsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // systemSmall ignores `Link`: the whole widget opens the scanner (SPEC §7 Schnellstart).
-        .widgetURL(URL(string: "einkauf://scan"))
+        .widgetURL(URL(string: "piepliste://scan"))
         .containerBackground(.fill.tertiary, for: .widget)
     }
 }

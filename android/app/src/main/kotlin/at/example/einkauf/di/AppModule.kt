@@ -68,7 +68,7 @@ object AppModule {
 
     @Provides @Singleton
     fun api(session: SessionStore): ApiFactory =
-        ApiFactory(BuildConfig.API_URL, session, "Einkauf-Android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})")
+        ApiFactory(BuildConfig.API_URL, session, "Piepliste-Android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})")
 
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): EinkaufDatabase =

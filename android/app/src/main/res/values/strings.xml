@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Default language: German (de-AT). English in values-en. -->
 <resources>
-    <string name="app_name">Einkauf</string>
+    <string name="app_name">Piepliste</string>
 
     <!-- Tabs -->
     <string name="tab_scan">Scannen</string>
@@ -28,7 +28,7 @@
     <string name="household_join">Beitreten</string>
     <string name="household_scan_qr">QR-Code scannen</string>
     <string name="camera_permission_title">Kamera für Barcodes</string>
-    <string name="camera_permission_text">Einkauf braucht die Kamera, um Barcodes zu lesen. Bilder werden nicht gespeichert und verlassen dein Handy nie – nur die Nummer des Barcodes wird gesendet.</string>
+    <string name="camera_permission_text">Piepliste braucht die Kamera, um Barcodes zu lesen. Bilder werden nicht gespeichert und verlassen dein Handy nie – nur die Nummer des Barcodes wird gesendet.</string>
     <string name="camera_permission_allow">Kamera erlauben</string>
     <string name="camera_permission_denied">Ohne Kamera kannst du Barcodes über „EAN eintippen“ eingeben. Die Berechtigung kannst du in den Systemeinstellungen ändern.</string>
     <string name="open_system_settings">Systemeinstellungen öffnen</string>
@@ -158,7 +158,7 @@
     <string name="shortcut_scan_short">Scannen</string>
     <string name="shortcut_scan_long">Barcode scannen</string>
     <string name="notifications_permission_title">Benachrichtigungen</string>
-    <string name="notifications_permission_text">Einkauf meldet sich, wenn jemand aus deinem Haushalt etwas auf die Liste setzt – höchstens einmal in 5 Minuten.</string>
+    <string name="notifications_permission_text">Piepliste meldet sich, wenn jemand aus deinem Haushalt etwas auf die Liste setzt – höchstens einmal in 5 Minuten.</string>
     <string name="notifications_permission_allow">Erlauben</string>
     <string name="notifications_permission_later">Später</string>
 </resources>

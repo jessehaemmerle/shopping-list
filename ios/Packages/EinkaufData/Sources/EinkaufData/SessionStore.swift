@@ -33,7 +33,7 @@ public struct KeychainSecretStore: SecretStore {
     private let service: String
     private let account: String
 
-    public init(service: String = "at.example.einkauf", account: String = "session-token") {
+    public init(service: String = "at.piepliste.app", account: String = "session-token") {
         self.service = service
         self.account = account
     }
@@ -65,7 +65,7 @@ public struct KeychainSecretStore: SecretStore {
         return status == errSecSuccess
     }
 
-    private static let log = Logger(subsystem: "at.example.einkauf", category: "keychain")
+    private static let log = Logger(subsystem: "at.piepliste.app", category: "keychain")
 }
 #endif
 

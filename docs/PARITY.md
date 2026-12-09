@@ -27,6 +27,6 @@
 | Quick Action / App Shortcut „Scannen“ | 🟡 | ✅ | – |
 | Siri-Intent `ScanIntent` | 🟡 | – (nur iOS laut SPEC) | – |
 | Widget mit offenen Artikeln und Scan-Knopf | 🟡 (+ Sperrbildschirm) | ✅ | – |
-| Deep Links `einkauf://scan`, `einkauf://join/CODE`, `https://…/join/CODE` | 🟡 | ✅ | Deep-Link-Tests (beide) |
+| Deep Links `piepliste://scan`, `piepliste://join/CODE`, `https://…/join/CODE` | 🟡 | ✅ | Deep-Link-Tests (beide) |
 | Lokalisierung de-AT + en | 🟡 | ✅ | gleiche Schlüssel auf beiden Plattformen |
 | UI-Test Scan → Banner mit Fake-Scanner | 🟡 (XCUITest) | 🟡 (Compose-Test, braucht Emulator) | – |

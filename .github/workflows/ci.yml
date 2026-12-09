@@ -32,7 +32,7 @@ jobs:
       TEST_DATABASE_URL: postgres://einkauf:einkauf-dev-only@localhost:55433/einkauf_test
       BETTER_AUTH_SECRET: ci-only-secret-with-at-least-32-characters
       APP_BASE_URL: http://localhost:3000
-      OFF_USER_AGENT: Einkauf-CI/1.0 (kontakt@example.at)
+      OFF_USER_AGENT: Piepliste-CI/1.0 (kontakt@piepliste.at)
       JOBS_ENABLED: "false"
     defaults:
       run:

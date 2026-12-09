@@ -64,7 +64,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func handle(_ shortcut: UIApplicationShortcutItem) {
-        if shortcut.type == "at.example.einkauf.scan" { model.tab = .scan }
+        if shortcut.type == "at.piepliste.app.scan" { model.tab = .scan }
     }
 
     // MARK: Push (APNs)

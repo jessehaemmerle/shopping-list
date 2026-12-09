@@ -76,7 +76,7 @@ RELEASE = dict(COMMON, **{
     "DEBUG_INFORMATION_FORMAT": "dwarf-with-dsym",
     "SWIFT_COMPILATION_MODE": "wholemodule",
     "VALIDATE_PRODUCT": "YES",
-    "EINKAUF_API_URL": "https://einkauf.example.at",
+    "EINKAUF_API_URL": "https://piepliste.at",
 })
 
 TARGET_SETTINGS = {
@@ -86,7 +86,7 @@ TARGET_SETTINGS = {
         "CODE_SIGN_ENTITLEMENTS": "Config/Einkauf.entitlements",
         "INFOPLIST_FILE": "Config/Einkauf-Info.plist",
         "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks"],
-        "PRODUCT_BUNDLE_IDENTIFIER": "at.example.einkauf",
+        "PRODUCT_BUNDLE_IDENTIFIER": "at.piepliste.app",
         "PRODUCT_NAME": "$(TARGET_NAME)",
     },
     "EinkaufWidget": {
@@ -94,20 +94,20 @@ TARGET_SETTINGS = {
         "CODE_SIGN_ENTITLEMENTS": "Config/EinkaufWidget.entitlements",
         "INFOPLIST_FILE": "Config/EinkaufWidget-Info.plist",
         "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"],
-        "PRODUCT_BUNDLE_IDENTIFIER": "at.example.einkauf.widget",
+        "PRODUCT_BUNDLE_IDENTIFIER": "at.piepliste.app.widget",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SKIP_INSTALL": "YES",
     },
     "EinkaufTests": {
         "BUNDLE_LOADER": "$(TEST_HOST)",
         "GENERATE_INFOPLIST_FILE": "YES",
-        "PRODUCT_BUNDLE_IDENTIFIER": "at.example.einkauf.tests",
+        "PRODUCT_BUNDLE_IDENTIFIER": "at.piepliste.app.tests",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Einkauf.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Einkauf",
     },
     "EinkaufUITests": {
         "GENERATE_INFOPLIST_FILE": "YES",
-        "PRODUCT_BUNDLE_IDENTIFIER": "at.example.einkauf.uitests",
+        "PRODUCT_BUNDLE_IDENTIFIER": "at.piepliste.app.uitests",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "TEST_TARGET_NAME": "Einkauf",
     },

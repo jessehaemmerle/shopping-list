@@ -18,10 +18,10 @@ enum DeepLink: Equatable {
     case list
     case join(code: String)
 
-    /// `einkauf://scan`, `einkauf://join/CODE`, `https://<host>/join/CODE`.
+    /// `piepliste://scan`, `piepliste://join/CODE`, `https://<host>/join/CODE`.
     static func parse(_ url: URL) -> DeepLink? {
         let parts = url.pathComponents.filter { $0 != "/" }
-        if url.scheme == "einkauf" {
+        if url.scheme == "piepliste" {
             if url.host == "scan" { return .scan }
             if url.host == "list" { return .list }
             if url.host == "join", let code = parts.first { return .join(code: code) }

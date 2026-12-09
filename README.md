@@ -1,6 +1,6 @@
-# Einkauf — Einkaufsliste per Barcode-Scan
+# Piepliste — Einkaufsliste per Barcode-Scan
 
-Was aufgebraucht ist, wird gescannt und steht sofort auf der gemeinsamen
+Piep, und es steht auf der Liste: Was aufgebraucht ist, wird gescannt und steht sofort auf der gemeinsamen
 Einkaufsliste des Haushalts. Native Apps für iOS (Swift/SwiftUI) und Android
 (Kotlin/Compose), Backend mit Next.js, PostgreSQL und Open Food Facts.
 

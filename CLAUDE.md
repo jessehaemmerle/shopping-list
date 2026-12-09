@@ -1,4 +1,4 @@
-# CLAUDE.md — Einkaufsliste (Barcode-Scan-App)
+# CLAUDE.md — Piepliste (Barcode-Scan-App)
 
 Native iOS- und Android-App: Nutzer scannen den EAN-Barcode eines aufgebrauchten Lebensmittels mit der Handykamera, das Backend löst ihn über Open Food Facts auf und setzt den Artikel auf die gemeinsame Einkaufsliste des Haushalts. Web ist nur Fallback (Liste ansehen, kein Scan).
 

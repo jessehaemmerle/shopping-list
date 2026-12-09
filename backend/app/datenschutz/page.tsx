@@ -1,4 +1,4 @@
-export const metadata = { title: "Datenschutzerklärung – Einkauf" };
+export const metadata = { title: "Datenschutzerklärung – Piepliste" };
 
 /**
  * Privacy policy (SPEC §8). Template text: operator, contact and hosting

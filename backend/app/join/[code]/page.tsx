@@ -15,7 +15,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
           {code.slice(0, 4)}-{code.slice(4)}
         </p>
         <p>
-          <a className="button" href={`einkauf://join/${code}`}>
+          <a className="button" href={`piepliste://join/${code}`}>
             {t.joinOpenApp}
           </a>
         </p>

@@ -32,20 +32,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- einkauf://scan (widget, shortcut) and einkauf://join/CODE -->
+            <!-- piepliste://scan (widget, shortcut) and piepliste://join/CODE -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="einkauf" android:host="scan" />
-                <data android:scheme="einkauf" android:host="join" />
+                <data android:scheme="piepliste" android:host="scan" />
+                <data android:scheme="piepliste" android:host="join" />
             </intent-filter>
             <!-- Invite links https://<host>/join/CODE (App Links need assetlinks.json, docs/SETUP.md) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="einkauf.example.at" android:pathPrefix="/join/" />
+                <data android:scheme="https" android:host="piepliste.at" android:pathPrefix="/join/" />
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>

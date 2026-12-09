@@ -36,7 +36,7 @@ interface WidgetEntryPoint {
     fun database(): EinkaufDatabase
 }
 
-/** Home-screen widget: open items + scan button (deep link einkauf://scan, SPEC §7 Schnellstart). */
+/** Home-screen widget: open items + scan button (deep link piepliste://scan, SPEC §7 Schnellstart). */
 class OpenItemsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val dao = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java).database().cachedItems()
@@ -44,7 +44,7 @@ class OpenItemsWidget : GlanceAppWidget() {
         // Collected inside the composition: updateAll() during a running Glance session only recomposes.
         val counts = dao.openCount()
         val scanText = context.getString(R.string.widget_scan)
-        val scanIntent = Intent(Intent.ACTION_VIEW, Uri.parse("einkauf://scan"), context, MainActivity::class.java)
+        val scanIntent = Intent(Intent.ACTION_VIEW, Uri.parse("piepliste://scan"), context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         provideContent {
             val count by counts.collectAsState(initial = initial)

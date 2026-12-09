@@ -8,8 +8,8 @@
         android:shortcutShortLabel="@string/shortcut_scan_short">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="einkauf://scan"
+            android:data="piepliste://scan"
             android:targetClass="at.example.einkauf.MainActivity"
-            android:targetPackage="at.example.einkauf" />
+            android:targetPackage="at.piepliste.app" />
     </shortcut>
 </shortcuts>

@@ -6,38 +6,55 @@ füllen eine Lücke, die laut CLAUDE.md eigentlich vorher geklärt werden
 soll. Die Umsetzung lief ohne Rückfragen; diese Punkte bitte bestätigen
 oder ändern.
 
-## 2026-12-08 — Platzhalter aus SPEC §11 → Freigabe nötig
+## 2026-12-08 — Platzhalter aus SPEC §11 → entschieden 2026-12-09
 
-- App-Name „Einkauf“, Bundle-/Application-ID `at.example.einkauf`
-  (Widget: `at.example.einkauf.widget`, App Group `group.at.example.einkauf`).
-- Kontakt im `OFF_USER_AGENT`: `kontakt@example.at`.
-- Domain `einkauf.example.at` (Einladungslinks, Universal/App Links, Release-API-URL).
-- Hosting: offen. Das Backend läuft als Docker-Image (`backend/Dockerfile`) auf jedem EU-Host.
+Vom Owner freigegeben: App-Name **„Piepliste“** (Piep beim Scannen, und es
+steht auf der Liste).
 
-Begründung: SPEC §11 nennt diese Werte als Platzhalter. Alle Stellen sind
-zentral (Gradle-Properties, `scripts/gen-xcodeproj.py`, `.env.example`).
+- Bundle-/Application-ID `at.piepliste.app` (Widget `at.piepliste.app.widget`,
+  App Group `group.at.piepliste.app`), URL-Schema `piepliste://`.
+- Domain `piepliste.at` (Einladungslinks, Universal/App Links, Release-API-URL),
+  Kontakt im `OFF_USER_AGENT`: `kontakt@piepliste.at`.
+- Am 2026-12-09 hatten `piepliste.at`, `.app` und `.de` keinen DNS-Eintrag
+  (vermutlich frei, nicht verbindlich geprüft). `nachschub.at`/`.app` waren
+  vergeben. Ausweichname: „Scanzettel“ (Domains ebenfalls ohne Eintrag).
+- Interne Bezeichner bleiben: Kotlin-Pakete und Android-`namespace`
+  (`at.example.einkauf`), Xcode-Targets und Swift-Module (`Einkauf…`),
+  Ordner, Gradle-Property-Namen. Nutzer sehen sie nie; ein Umbenennen ohne
+  Android-Build auf der Entwicklungsmaschine wäre nur Risiko.
+- Hosting: weiter offen. Das Backend läuft als Docker-Image (`backend/Dockerfile`) auf jedem EU-Host.
 
-## 2026-12-08 — iOS: Mindestversion 16 vs. `@Observable` und SwiftData → Freigabe nötig
+## 2026-12-08 — iOS: Mindestversion 16 vs. `@Observable` und SwiftData → entschieden 2026-12-09
 
-CLAUDE.md legt iOS 16 fest, verlangt aber `@Observable` und SPEC §7 SwiftData –
-beides gibt es erst ab iOS 17. Umgesetzt:
+Vom Owner entschieden: **Mindestversion iOS 17** (CLAUDE.md angepasst).
 
-- ViewModels mit `ObservableObject`/`@Published` (iOS 13+), sonst wie verlangt
-  MVVM mit async/await.
-- Offline-Speicher: die vier Tabellen aus SPEC §7 (`pending_scans`,
-  `pending_item_changes`, `cached_items`, `cached_products`) als JSON-Datei
-  hinter einem `actor LocalStore` (Dateischutz „bis zur ersten Entsperrung“).
+- ViewModels mit `@Observable` (`@State`/`@Bindable`/`@Environment` in den
+  Views). Interne Zustände (Tasks, Continuations, Filter) sind
+  `@ObservationIgnored`, damit sie keine Neuzeichnung auslösen.
+- Offline-Speicher in SwiftData: je ein `@Model` für `pending_scans`,
+  `pending_item_changes` (mit Position für die Reihenfolge), `cached_items`,
+  `cached_products`, dazu Cursor und Listen als kleine JSON-Werte.
+- `LocalStore` (Actor) bleibt die einzige Zugriffsstelle und hält die Tabellen
+  im Speicher. Jede Änderung wird vor der Rückkehr geschrieben, nur die
+  geänderten Zeilen. Ein Scan überlebt also einen Absturz direkt danach.
+- Der SwiftData-Kontext wird erst beim ersten Zugriff auf dem Actor
+  angelegt: Ein auf dem Main-Thread erzeugter Kontext ist an die Main-Queue
+  gebunden und dürfte nicht vom Actor benutzt werden.
+- Ein unlesbarer Speicher wird verworfen statt die App abstürzen zu lassen;
+  er enthält nur Caches und die Offline-Warteschlange.
+- Unter Linux (Paket-Tests) gibt es kein SwiftData: Dort speichert dieselbe
+  Logik in eine JSON-Datei oder nur im Speicher. Die SwiftData-Schicht prüfen
+  `EinkaufTests/SwiftDataStoreTests` im CI-Job `ios`.
+- Keine Migration vom bisherigen JSON-Speicher: Die App war nie veröffentlicht.
+- Folge: Geräte, die bei iOS 16 bleiben (iPhone 8/8 Plus/X), werden nicht unterstützt.
 
-Alternative: Mindestversion auf iOS 17 anheben, dann `@Observable` und
-SwiftData. Der Umbau betrifft nur ViewModels und `LocalStore`.
-
-## 2026-12-08 — Android: zusätzliche Abhängigkeit ZXing (`com.google.zxing:core`) → Freigabe nötig
+## 2026-12-08 — Android: zusätzliche Abhängigkeit ZXing (`com.google.zxing:core`) → freigegeben 2026-12-09
 
 Für den Einladungs-QR-Code (SPEC §7 „Einladung (Link + QR)“) braucht Android
 einen QR-Generator; ML Kit kann nur lesen. ZXing core (Apache-2.0, ohne
 Android-Abhängigkeiten) ist in `gradle/libs.versions.toml` eingetragen.
-iOS nutzt `CIFilter.qrCodeGenerator()` aus dem System.
-Ohne Freigabe: Einladung nur als Link/Code teilen und den QR-Code entfernen.
+iOS nutzt `CIFilter.qrCodeGenerator()` aus dem System. Vom Owner freigegeben,
+damit beide Apps die Einladung gleich anbieten (Link, Code und QR).
 
 ## 2026-12-08 — Backend: Test-Werkzeuge
 

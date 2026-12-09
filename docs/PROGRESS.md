@@ -38,8 +38,9 @@
 
 ### Offen / nicht geprüft
 
-- **iOS-App, Widget, `EinkaufTests` und XCUITests** brauchen macOS/Xcode und wurden hier nicht
-  gebaut. Erste Prüfung ist der CI-Job `ios` (macos-15). Die Pakete darunter sind unter Linux
+- **iOS-App, Widget, `EinkaufTests` (inkl. SwiftData-Tests) und XCUITests** brauchen macOS/Xcode
+  und wurden hier nicht gebaut; die Umstellung auf iOS 17 (`@Observable`, SwiftData) ist dort
+  zum ersten Mal zu prüfen. Erste Prüfung ist der CI-Job `ios` (macos-15). Die Pakete darunter sind unter Linux
   kompiliert und getestet (dabei ein Linux-Fix in `Transport.swift`).
 - **Android mit AGP** (Lint, KSP für Room/Hilt, `testDebugUnitTest`) braucht akzeptierte
   SDK-Lizenzen: `sdkmanager --licenses` einmal selbst ausführen.
@@ -54,5 +55,6 @@
 
 ### Blocker / Entscheidungen des Owners
 
-- Freigaben in `docs/DECISIONS.md` (iOS 16 vs. `@Observable`/SwiftData, ZXing, Platzhalter aus SPEC §11).
+- Freigaben erteilt (2026-12-09): Name „Piepliste“ mit `at.piepliste.app`/`piepliste.at`, iOS 17 mit
+  `@Observable` und SwiftData, ZXing. Offen: Domain registrieren, Hosting-Ziel.
 - Signierung, APNs-Schlüssel, `google-services.json`, Store-Einträge: siehe `docs/SETUP.md`.

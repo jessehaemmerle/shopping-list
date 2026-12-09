@@ -19,15 +19,15 @@ enum class RootState { LOADING, SIGNED_OUT, NO_HOUSEHOLD, READY }
 
 enum class Tab { SCAN, LIST, HISTORY, SETTINGS }
 
-/** Deep links: `einkauf://scan`, `einkauf://join/CODE`, `https://<host>/join/CODE`. */
+/** Deep links: `piepliste://scan`, `piepliste://join/CODE`, `https://<host>/join/CODE`. */
 sealed interface DeepLink {
     data object Scan : DeepLink
     data class Join(val code: String) : DeepLink
 }
 
 fun parseDeepLink(scheme: String?, host: String?, path: String?): DeepLink? = when {
-    scheme == "einkauf" && host == "scan" -> DeepLink.Scan
-    scheme == "einkauf" && host == "join" -> path?.trim('/')?.takeIf { it.isNotEmpty() }?.let { DeepLink.Join(it) }
+    scheme == "piepliste" && host == "scan" -> DeepLink.Scan
+    scheme == "piepliste" && host == "join" -> path?.trim('/')?.takeIf { it.isNotEmpty() }?.let { DeepLink.Join(it) }
     scheme == "https" && path?.startsWith("/join/") == true -> DeepLink.Join(path.removePrefix("/join/").trim('/'))
     else -> null
 }
